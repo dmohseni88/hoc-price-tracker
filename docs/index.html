@@ -179,6 +179,20 @@ main{max-width:var(--maxw);margin:0 auto;padding:36px 24px 90px}
 .prints-table .pset{font-size:.88rem;line-height:1.2;font-weight:500}
 .prints-table .ghost-btn{padding:4px 12px}
 
+/* ── Sealed (booster boxes) ────────────────────────────── */
+.src-ck{color:var(--ck)}
+.boxpanel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:24px;box-shadow:var(--shadow)}
+.boxpanel-top{display:grid;grid-template-columns:180px 1fr;gap:28px;align-items:start}
+.box-art{width:100%;border-radius:12px;box-shadow:var(--shadow-lg);background:var(--panel-2)}
+.boxpanel-info{min-width:0}
+.boxprices{display:flex;flex-wrap:wrap;gap:12px;margin-top:4px}
+.boxprice{display:flex;flex-direction:column;gap:3px;padding:12px 16px;background:var(--panel-2);border:1px solid var(--border);border-radius:12px;flex:1 1 120px;min-width:112px;color:var(--text)}
+.boxprice .v{font-size:1.18rem;font-weight:600}
+.boxprice .cheapest{align-self:flex-start}
+a.boxprice{transition:border-color .14s,box-shadow .14s}
+a.boxprice:hover{border-color:var(--border-strong);box-shadow:var(--shadow-sm)}
+@media(max-width:620px){ .boxpanel-top{grid-template-columns:1fr} .box-art{max-width:180px;margin:0 auto} }
+
 /* ── Misc ──────────────────────────────────────────────── */
 .notice{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:20px 22px;color:var(--dim);box-shadow:var(--shadow-sm)}
 .notice.err{border-color:#f5c2bd;background:#fff6f5;color:var(--bad)}
@@ -212,6 +226,7 @@ footer a{color:var(--accent)}
       <a href="#/overview" data-route="overview">Overview</a>
       <a href="#/cards" data-route="cards">All Cards</a>
       <a href="#/card" data-route="card">Single Card</a>
+      <a href="#/sealed" data-route="sealed">Sealed</a>
       <a href="#/buy" data-route="buy">Buy List</a>
     </nav>
   </div>
@@ -233,6 +248,8 @@ const RAW = "https://raw.githubusercontent.com/dmohseni88/hoc-price-tracker/main
 const CARDS_URL = RAW + "cards.json";
 const SCRY_URL  = RAW + "price_history.csv";
 const TCG_URL   = RAW + "tcgtracking_price_history.csv";
+const BOXES_URL = RAW + "boxes.json";
+const BOX_HIST_URL = RAW + "box_price_history.csv";
 const IMG = (num, version="normal") =>
   `https://api.scryfall.com/cards/hoc/${num}?format=image&version=${version}`;
 // Marketplace "link out" URLs. Scryfall uses its exact card page (stored in CSV);
@@ -369,7 +386,12 @@ function sparkline(series, w=92, h=24){
    ══════════════════════════════════════════════════════════════════════ */
 const view = () => $("#view");
 let chart = null;
-function destroyChart(){ if(chart){ chart.destroy(); chart=null; } }
+let boxCharts = [];
+function destroyChart(){
+  if(chart){ chart.destroy(); chart=null; }
+  boxCharts.forEach(c=>{ try{ c.destroy(); }catch(e){} });
+  boxCharts = [];
+}
 
 function priceLink(card, key){
   const cls = {scry:"src-scry",tcg:"src-tcg",mp:"src-mp"}[key];
@@ -1011,6 +1033,165 @@ function renderBuy(){
 }
 
 /* ══════════════════════════════════════════════════════════════════════
+   SEALED — booster-box tracker (TCGplayer + Manapool + Card Kingdom)
+   Independent of the HOC card history: its own config (boxes.json) + CSV.
+   ══════════════════════════════════════════════════════════════════════ */
+let BOXMODEL = null;   // null = not loaded yet; [] = loaded, nothing to show
+let BOXMAXDATE = "";
+
+async function loadBoxes(){
+  let boxes = [];
+  try{ const r = await fetch(BOXES_URL); if(r.ok) boxes = await r.json(); }
+  catch(e){ console.warn("boxes.json load failed", e); }
+  let histText = "";
+  try{ const r = await fetch(BOX_HIST_URL); if(r.ok) histText = await r.text(); }
+  catch(e){ console.warn("box history load failed", e); }
+  const rows = histText ? Papa.parse(histText, {header:true, skipEmptyLines:true}).data : [];
+  return buildBoxModel(boxes, rows);
+}
+
+function buildBoxModel(boxes, rows){
+  const byKey = groupBy(rows, "box_key");
+  let maxDate = "";
+  const model = boxes.map(box => {
+    const hist = (byKey[box.key]||[]).slice().sort((a,b)=>a.date<b.date?-1:1);
+    hist.forEach(r=>{ if(r.date>maxDate) maxDate=r.date; });
+    const series = (field)=> hist.map(r=>({date:r.date, v:num(r[field])}));
+    const tcgLow=series("tcg_low"), tcgMarket=series("tcg_market");
+    const mpLow=series("manapool_low"), mpMarket=series("manapool_market"), ck=series("cardkingdom");
+
+    const cur = {
+      tcg_low:latest(tcgLow), tcg_market:latest(tcgMarket),
+      mp_low:latest(mpLow),  mp_market:latest(mpMarket), ck:latest(ck),
+      mp_qty: hist.length ? num(hist[hist.length-1].manapool_qty) : null
+    };
+    const buyKeys = ["tcg_low","mp_low","ck"];              // cheapest place to BUY a box now
+    const present = buyKeys.filter(k => cur[k]!=null);
+    const buyNow = present.length ? Math.min(...present.map(k=>cur[k])) : null;
+    const cheapest = present.length ? present.reduce((a,b)=>cur[a]<=cur[b]?a:b) : null;
+
+    const dates = [...new Set([...tcgLow,...mpLow,...ck].map(p=>p.date))].sort();
+    const valAt = (s,d)=>{ const h=s.find(p=>p.date===d); return h?h.v:null; };
+    const bestSeries = dates.map(d=>{
+      const vals=[valAt(tcgLow,d),valAt(mpLow,d),valAt(ck,d)].filter(v=>v!=null);
+      return {date:d, v: vals.length?Math.min(...vals):null};
+    }).filter(p=>p.v!=null);
+    let allTimeLow=null, lowDate=null;
+    for(const p of bestSeries) if(allTimeLow==null || p.v<allTimeLow){ allTimeLow=p.v; lowDate=p.date; }
+    const distPct = (buyNow!=null && allTimeLow!=null && allTimeLow>0) ? (buyNow-allTimeLow)/allTimeLow*100 : null;
+    const isNewLow = (buyNow!=null && allTimeLow!=null && buyNow <= allTimeLow + 1e-9);
+
+    return { ...box, img:box.image_url, tcgLow,tcgMarket,mpLow,mpMarket,ck, cur,
+      buyNow, cheapest, bestSeries, allTimeLow, lowDate, distPct, isNewLow,
+      links:{ tcg:box.tcgplayer_url, mp:box.manapool_url, ck:box.cardkingdom_url } };
+  });
+  BOXMAXDATE = maxDate;
+  return model;
+}
+
+const BOX_SRC_LABEL = {tcg_low:"TCGplayer", mp_low:"Manapool", ck:"Card Kingdom"};
+
+function boxPanelHTML(b){
+  const cell = (key, label, link) => {
+    const cls = {tcg_low:"src-tcg",tcg_market:"src-tcg",mp_low:"src-mp",mp_market:"src-mp",ck:"src-ck"}[key];
+    const v = money(b.cur[key]);
+    const inner = (b.cheapest===key)
+      ? `<span class="v mono"><span class="cheapest">${v}</span></span>`
+      : `<span class="v mono ${cls}">${v}</span>`;
+    return link
+      ? `<a class="boxprice" href="${esc(link)}" target="_blank" rel="noopener"><span class="eyebrow">${label}</span>${inner}</a>`
+      : `<div class="boxprice"><span class="eyebrow">${label}</span>${inner}</div>`;
+  };
+  const hist = b.bestSeries.length >= 2;
+  const low = b.buyNow==null ? "" : `<div class="lowline" style="margin:18px 0 0">` + (
+    !hist
+      ? `Cheapest now <b>${money(b.buyNow)}</b>${b.cheapest?` at ${BOX_SRC_LABEL[b.cheapest]}`:""} — a price history builds as the tracker runs daily.`
+      : `Cheapest now <b>${money(b.buyNow)}</b>${b.cheapest?` at ${BOX_SRC_LABEL[b.cheapest]}`:""} · all-time low <b>${money(b.allTimeLow)}</b> (${esc(b.lowDate)}) · ` +
+        (b.isNewLow ? `<span style="color:var(--accent)">at its lowest right now</span>` : `<b>+${(b.distPct??0).toFixed(0)}%</b> above`)
+  ) + `</div>`;
+
+  const chart = hist
+    ? `<div class="chart-panel" style="margin-top:22px">
+         <div class="eyebrow" style="margin-bottom:10px">Price history — list price by source</div>
+         <div class="chart-wrap" style="height:300px"><canvas id="boxchart-${esc(b.key)}"></canvas></div>
+       </div>`
+    : "";
+
+  return `<section class="boxpanel">
+    <div class="boxpanel-top">
+      <img class="box-art" src="${esc(b.img)}" alt="${esc(b.name)}" loading="lazy">
+      <div class="boxpanel-info">
+        <div class="eyebrow">${esc(b.set_name||b.set_code||"Sealed")} · Collector Booster</div>
+        <h2 class="display" style="font-size:1.5rem;margin:3px 0 16px">${esc(b.name)}</h2>
+        <div class="boxprices">
+          ${cell("tcg_low","TCG low",b.links.tcg)}
+          ${cell("tcg_market","TCG market",b.links.tcg)}
+          ${cell("mp_low","Manapool low",b.links.mp)}
+          ${cell("mp_market","Manapool market",b.links.mp)}
+          ${cell("ck","Card Kingdom",b.links.ck)}
+          ${b.cur.mp_qty!=null?`<div class="boxprice"><span class="eyebrow">MP stock</span><span class="v mono">${b.cur.mp_qty}</span></div>`:""}
+        </div>
+        ${low}
+      </div>
+    </div>
+    ${chart}
+  </section>`;
+}
+
+function renderSealed(){
+  destroyChart();
+  if(BOXMODEL === null){
+    view().innerHTML = `<div class="section-title"><h2>Sealed</h2></div><div class="loading">Loading box prices…</div>`;
+    return;
+  }
+  if(!BOXMODEL.length){
+    view().innerHTML = `<div class="section-title"><h2>Sealed</h2></div>
+      <div class="notice">No boxes are configured yet. Add one to <code>boxes.json</code>.</div>`;
+    return;
+  }
+  const hasData = BOXMODEL.some(b => b.cur.tcg_low!=null || b.cur.mp_low!=null || b.cur.ck!=null);
+  view().innerHTML = `
+    <div class="updated" style="margin-bottom:22px">${hasData?`Boxes updated ${esc(BOXMAXDATE||"—")}`:"Awaiting first tracker run"}</div>
+    <div class="section-title"><h2>Sealed boxes</h2><span class="eyebrow">TCGplayer · Manapool · Card Kingdom</span></div>
+    ${hasData
+      ? BOXMODEL.map(boxPanelHTML).join("")
+      : `<div class="notice">Boxes are configured, but no prices have been logged yet. The daily tracker will fill this in on its next run — or trigger it now from the repo's <b>Actions</b> tab.</div>`}`;
+  BOXMODEL.forEach(b => { if(b.bestSeries.length>=2) drawBoxChart(b); });
+}
+
+function drawBoxChart(b){
+  const el = document.getElementById("boxchart-"+b.key);
+  if(!el) return;
+  const labels = [...new Set([...b.tcgLow,...b.mpLow,...b.ck].map(p=>p.date))].sort();
+  const align = (s)=> labels.map(d=>{ const h=s.find(p=>p.date===d); return h?h.v:null; });
+  const lowMarker = labels.map(()=>null);
+  if(b.lowDate){ const i=labels.indexOf(b.lowDate); if(i>=0) lowMarker[i]=b.allTimeLow; }
+  const mk = (label,data,color)=>({ label, data, borderColor:color, backgroundColor:color,
+    borderWidth:2, pointRadius:2.5, pointHoverRadius:5, tension:.25, spanGaps:true });
+  boxCharts.push(new Chart(el, {
+    type:"line",
+    data:{ labels, datasets:[
+      mk("TCGplayer low", align(b.tcgLow), "#d93a5b"),
+      mk("Manapool low",  align(b.mpLow),  "#1f9a5c"),
+      mk("Card Kingdom",  align(b.ck),     "#a347c9"),
+      { label:"All-time low", data:lowMarker, borderColor:"#5b4bff", backgroundColor:"#5b4bff",
+        pointRadius:7, pointHoverRadius:8, showLine:false }
+    ]},
+    options:{
+      responsive:true, maintainAspectRatio:false, interaction:{mode:"index",intersect:false},
+      plugins:{
+        legend:{ labels:{ color:"#6b6b7d", font:{family:"'Geist Mono'",size:11}, usePointStyle:true, boxWidth:8 } },
+        tooltip:{ callbacks:{ label:(ctx)=> ctx.parsed.y==null?null:` ${ctx.dataset.label}: $${ctx.parsed.y.toFixed(2)}` } }
+      },
+      scales:{
+        x:{ grid:{color:"rgba(20,20,40,0.06)"}, ticks:{color:"#6b6b7d", font:{family:"'Geist Mono'",size:10}, maxRotation:0, autoSkipPadding:16} },
+        y:{ grid:{color:"rgba(20,20,40,0.06)"}, ticks:{color:"#6b6b7d", font:{family:"'Geist Mono'",size:10}, callback:v=>"$"+v} }
+      }
+    }
+  }));
+}
+
+/* ══════════════════════════════════════════════════════════════════════
    ROUTER
    ══════════════════════════════════════════════════════════════════════ */
 function setActive(route){
@@ -1020,8 +1201,9 @@ function setActive(route){
 function route(){
   const hash = location.hash.replace(/^#\/?/,"");
   const [seg, id] = hash.split("/");
-  // Buy List doesn't need the HOC history, so it works even if that failed to load
+  // Buy List and Sealed don't need the HOC history, so they work even if that failed to load
   if(seg==="buy"){ setActive("buy"); renderBuy(); window.scrollTo(0,0); return; }
+  if(seg==="sealed"){ setActive("sealed"); renderSealed(); window.scrollTo(0,0); return; }
   if(!MODEL) return;
   if(seg==="cards"){ setActive("cards"); renderGrid(); }
   else if(seg==="card"){ setActive("card"); id ? renderDetail(id) : renderCardPicker(); }
@@ -1034,12 +1216,15 @@ window.addEventListener("hashchange", route);
    BOOT
    ══════════════════════════════════════════════════════════════════════ */
 (async function(){
+  // Box data is independent of the HOC history — load it on its own so Sealed always works.
+  loadBoxes().then(m => { BOXMODEL = m; if(location.hash.startsWith("#/sealed")) renderSealed(); })
+             .catch(e => { console.warn("box data failed to load", e); BOXMODEL = []; });
   try{
     MODEL = await loadData();
     if(!location.hash) location.hash = "#/overview";
     route();
   }catch(err){
-    if(location.hash.startsWith("#/buy")){ route(); return; }
+    if(location.hash.startsWith("#/buy") || location.hash.startsWith("#/sealed")){ route(); return; }
     view().innerHTML = `<div class="notice err">Couldn't load price data — ${esc(err.message)}.
       <br>Check that the repo is public and the CSVs exist at raw.githubusercontent.com.</div>`;
     console.error(err);
