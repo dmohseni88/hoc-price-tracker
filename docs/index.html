@@ -179,6 +179,21 @@ main{max-width:var(--maxw);margin:0 auto;padding:36px 24px 90px}
 .prints-table .pset{font-size:.88rem;line-height:1.2;font-weight:500}
 .prints-table .ghost-btn{padding:4px 12px}
 
+/* ── Trackers (index of labeled groups) ────────────────── */
+.trackers-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+.tracker-tile{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--border);border-radius:20px;overflow:hidden;box-shadow:var(--shadow-sm);transition:transform .14s,border-color .14s,box-shadow .14s;color:var(--text)}
+.tracker-tile:hover{transform:translateY(-3px);border-color:var(--border-strong);box-shadow:var(--shadow-lg)}
+.tracker-thumb{width:100%;aspect-ratio:16/9;object-fit:cover;object-position:center;background:var(--panel-2);border-bottom:1px solid var(--border)}
+.tracker-tile.sealed .tracker-thumb{object-fit:contain;object-position:center;background:var(--panel-2);padding:10px}
+.tracker-body{padding:18px 20px 20px;display:flex;flex-direction:column;gap:8px;flex:1}
+.tracker-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.badge.t-cards{color:var(--tcg);border-color:transparent;background:#fdeaef}
+.badge.t-sealed{color:var(--ck);border-color:transparent;background:#f6e9fb}
+.tracker-label{font-weight:650;letter-spacing:-.02em;font-size:1.22rem;line-height:1.15}
+.tracker-sub{color:var(--dim);font-size:.9rem;line-height:1.45}
+.tracker-foot{margin-top:auto;padding-top:10px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tracker-foot .arrow{color:var(--accent);font-weight:600;font-size:.86rem}
+
 /* ── Sealed (booster boxes) ────────────────────────────── */
 .src-ck{color:var(--ck)}
 .boxpanel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:24px;box-shadow:var(--shadow)}
@@ -224,9 +239,8 @@ footer a{color:var(--accent)}
     <a href="#/overview" class="wordmark"><span class="mark"><svg viewBox="0 0 16 16"><path d="M4 14V6.5a4 4 0 0 1 8 0V14" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"/></svg></span>Magic Gate</a>
     <nav class="nav-links">
       <a href="#/overview" data-route="overview">Overview</a>
-      <a href="#/cards" data-route="cards">All Cards</a>
+      <a href="#/trackers" data-route="trackers">Trackers</a>
       <a href="#/card" data-route="card">Single Card</a>
-      <a href="#/sealed" data-route="sealed">Sealed</a>
       <a href="#/buy" data-route="buy">Buy List</a>
     </nav>
   </div>
@@ -245,6 +259,7 @@ footer a{color:var(--accent)}
    CONFIG — edit these if the repo path or marketplace link formats change
    ══════════════════════════════════════════════════════════════════════ */
 const RAW = "https://raw.githubusercontent.com/dmohseni88/hoc-price-tracker/main/";
+const TRACKERS_URL = RAW + "trackers.json";
 const CARDS_URL = RAW + "cards.json";
 const SCRY_URL  = RAW + "price_history.csv";
 const TCG_URL   = RAW + "tcgtracking_price_history.csv";
@@ -462,6 +477,7 @@ const SORTS = {
   name:  {label:"Name (A–Z)",      fn:(a,b)=>a.name.localeCompare(b.name)},
 };
 let currentSort = "low";
+let currentTracker = null;   // the cards tracker being viewed (for heading + back link)
 
 function tileHTML(c){
   const badges = [];
@@ -486,14 +502,18 @@ function tileHTML(c){
   </article>`;
 }
 
-function renderGrid(){
+function renderGrid(tracker){
   destroyChart();
+  if(tracker !== undefined) currentTracker = tracker || null;
+  const t = currentTracker;
   const cards = MODEL.slice().sort(SORTS[currentSort].fn);
   const opts = Object.entries(SORTS).map(([k,v])=>
     `<option value="${k}"${k===currentSort?" selected":""}>${v.label}</option>`).join("");
   view().innerHTML = `
+    <a class="back-link" href="#/trackers">← All trackers</a>
     <div class="grid-controls">
-      <div><div class="eyebrow">All cards</div><h2 class="display" style="font-size:1.7rem;margin-top:2px">HOC foils</h2></div>
+      <div><div class="eyebrow">${esc((t&&t.sources)||"All cards")}</div>
+        <h2 class="display" style="font-size:1.7rem;margin-top:2px">${esc((t&&t.label)||"HOC foils")}</h2></div>
       <label class="eyebrow" style="display:flex;align-items:center;gap:10px">Sort by
         <select class="sortsel" id="sortsel">${opts}</select>
       </label>
@@ -1033,6 +1053,74 @@ function renderBuy(){
 }
 
 /* ══════════════════════════════════════════════════════════════════════
+   TRACKERS — labeled groups of things to watch (cards or sealed).
+   Driven by trackers.json so new groups are a config edit, not a code change.
+   Each tracker routes into an existing engine: cards -> the grid, sealed -> boxes.
+   ══════════════════════════════════════════════════════════════════════ */
+let TRACKERS = null;   // null = not loaded yet; [] = loaded, none configured
+
+async function loadTrackers(){
+  try{
+    const r = await fetch(TRACKERS_URL);
+    if(r.ok) return await r.json();
+  }catch(e){ console.warn("trackers.json load failed", e); }
+  return [];
+}
+
+function trackerByKey(key){ return (TRACKERS||[]).find(t=>t.key===key) || null; }
+
+function trackerTileHTML(t){
+  const typeLabel = t.type==="sealed" ? "Sealed" : "Cards";
+  const typeCls   = t.type==="sealed" ? "t-sealed" : "t-cards";
+  const count = t.count!=null
+    ? `${t.count} ${t.type==="sealed" ? (t.count===1?"box":"boxes") : "cards"}`
+    : "";
+  return `<a class="tracker-tile ${t.type==="sealed"?"sealed":""}" href="#/tracker/${esc(t.key)}">
+    ${t.thumb?`<img class="tracker-thumb" src="${esc(t.thumb)}" alt="${esc(t.label)}" loading="lazy">`:""}
+    <div class="tracker-body">
+      <div class="tracker-head">
+        <span class="badge ${typeCls}">${typeLabel}</span>
+        ${count?`<span class="eyebrow">${count}</span>`:""}
+      </div>
+      <div class="tracker-label">${esc(t.label)}</div>
+      <p class="tracker-sub">${esc(t.subtitle||"")}</p>
+      <div class="tracker-foot">
+        <span class="eyebrow">${esc(t.sources||"")}</span>
+        <span class="arrow">Open →</span>
+      </div>
+    </div>
+  </a>`;
+}
+
+function renderTrackers(){
+  destroyChart();
+  if(TRACKERS === null){
+    view().innerHTML = `<div class="section-title"><h2>Trackers</h2></div><div class="loading">Loading trackers…</div>`;
+    return;
+  }
+  const tiles = TRACKERS.map(trackerTileHTML).join("");
+  view().innerHTML = `
+    <div class="grid-controls">
+      <div><div class="eyebrow">Price trackers</div><h2 class="display" style="font-size:1.7rem;margin-top:2px">Your trackers</h2></div>
+    </div>
+    <p class="blurb">Labeled groups of cards and sealed products, each charted daily.
+      Add a new group by editing <code>trackers.json</code>.</p>
+    ${TRACKERS.length
+      ? `<div class="trackers-grid">${tiles}</div>`
+      : `<div class="notice">No trackers configured yet. Add one to <code>trackers.json</code>.</div>`}`;
+}
+
+// Dispatch #/tracker/:key to the right engine. Cards reuse the HOC grid,
+// sealed reuses the box panels. (Multi-set card trackers come when a non-HOC
+// group is added and the daily pipeline is generalized.)
+function renderTracker(key){
+  const t = trackerByKey(key);
+  if(!t){ renderTrackers(); return; }
+  if(t.type === "sealed"){ renderSealed(t); return; }
+  renderGrid(t);
+}
+
+/* ══════════════════════════════════════════════════════════════════════
    SEALED — booster-box tracker (TCGplayer + Manapool + Card Kingdom)
    Independent of the HOC card history: its own config (boxes.json) + CSV.
    ══════════════════════════════════════════════════════════════════════ */
@@ -1138,21 +1226,24 @@ function boxPanelHTML(b){
   </section>`;
 }
 
-function renderSealed(){
+function renderSealed(tracker){
   destroyChart();
+  const back = `<a class="back-link" href="#/trackers">← All trackers</a>`;
+  const title = esc((tracker&&tracker.label)||"Sealed boxes");
   if(BOXMODEL === null){
-    view().innerHTML = `<div class="section-title"><h2>Sealed</h2></div><div class="loading">Loading box prices…</div>`;
+    view().innerHTML = `${back}<div class="section-title"><h2>${title}</h2></div><div class="loading">Loading box prices…</div>`;
     return;
   }
   if(!BOXMODEL.length){
-    view().innerHTML = `<div class="section-title"><h2>Sealed</h2></div>
+    view().innerHTML = `${back}<div class="section-title"><h2>${title}</h2></div>
       <div class="notice">No boxes are configured yet. Add one to <code>boxes.json</code>.</div>`;
     return;
   }
   const hasData = BOXMODEL.some(b => b.cur.tcg_low!=null || b.cur.mp_low!=null || b.cur.ck!=null);
   view().innerHTML = `
+    ${back}
     <div class="updated" style="margin-bottom:22px">${hasData?`Boxes updated ${esc(BOXMAXDATE||"—")}`:"Awaiting first tracker run"}</div>
-    <div class="section-title"><h2>Sealed boxes</h2><span class="eyebrow">TCGplayer · Manapool · Card Kingdom</span></div>
+    <div class="section-title"><h2>${title}</h2><span class="eyebrow">TCGplayer · Manapool · Card Kingdom</span></div>
     ${hasData
       ? BOXMODEL.map(boxPanelHTML).join("")
       : `<div class="notice">Boxes are configured, but no prices have been logged yet. The daily tracker will fill this in on its next run — or trigger it now from the repo's <b>Actions</b> tab.</div>`}`;
@@ -1201,11 +1292,21 @@ function setActive(route){
 function route(){
   const hash = location.hash.replace(/^#\/?/,"");
   const [seg, id] = hash.split("/");
-  // Buy List and Sealed don't need the HOC history, so they work even if that failed to load
+  // These views don't need the HOC history, so they work even if that failed to load.
   if(seg==="buy"){ setActive("buy"); renderBuy(); window.scrollTo(0,0); return; }
-  if(seg==="sealed"){ setActive("sealed"); renderSealed(); window.scrollTo(0,0); return; }
+  if(seg==="trackers"){ setActive("trackers"); renderTrackers(); window.scrollTo(0,0); return; }
+  // #/sealed is the legacy alias for the sealed-boxes tracker.
+  if(seg==="sealed"){ setActive("trackers"); renderSealed(trackerByKey("sealed-boxes")); window.scrollTo(0,0); return; }
+  if(seg==="tracker"){
+    setActive("trackers");
+    const t = trackerByKey(id);
+    if(t && t.type==="sealed"){ renderSealed(t); window.scrollTo(0,0); return; }
+    if(!MODEL){ view().innerHTML = `<div class="loading">Loading prices…</div>`; return; }
+    renderTracker(id); window.scrollTo(0,0); return;
+  }
   if(!MODEL) return;
-  if(seg==="cards"){ setActive("cards"); renderGrid(); }
+  // #/cards is the legacy alias for the HOC foils tracker.
+  if(seg==="cards"){ setActive("trackers"); renderGrid(trackerByKey("hoc-foils")); }
   else if(seg==="card"){ setActive("card"); id ? renderDetail(id) : renderCardPicker(); }
   else { setActive("overview"); renderOverview(); }
   window.scrollTo(0,0);
@@ -1216,15 +1317,21 @@ window.addEventListener("hashchange", route);
    BOOT
    ══════════════════════════════════════════════════════════════════════ */
 (async function(){
-  // Box data is independent of the HOC history — load it on its own so Sealed always works.
-  loadBoxes().then(m => { BOXMODEL = m; if(location.hash.startsWith("#/sealed")) renderSealed(); })
+  const sealedRoute = () => { const h=location.hash; return h.startsWith("#/sealed")||h==="#/tracker/sealed-boxes"; };
+  const trackerRoute = () => { const h=location.hash; return h.startsWith("#/trackers")||h.startsWith("#/tracker")||h.startsWith("#/sealed")||h.startsWith("#/cards"); };
+
+  // The tracker registry + box data are independent of the HOC history — load them
+  // on their own so Trackers and Sealed always work, even if that history fails.
+  loadTrackers().then(ts => { TRACKERS = ts; if(trackerRoute()) route(); })
+                .catch(e => { console.warn("trackers load failed", e); TRACKERS = []; });
+  loadBoxes().then(m => { BOXMODEL = m; if(sealedRoute()) route(); })
              .catch(e => { console.warn("box data failed to load", e); BOXMODEL = []; });
   try{
     MODEL = await loadData();
     if(!location.hash) location.hash = "#/overview";
     route();
   }catch(err){
-    if(location.hash.startsWith("#/buy") || location.hash.startsWith("#/sealed")){ route(); return; }
+    if(location.hash.startsWith("#/buy") || trackerRoute()){ route(); return; }
     view().innerHTML = `<div class="notice err">Couldn't load price data — ${esc(err.message)}.
       <br>Check that the repo is public and the CSVs exist at raw.githubusercontent.com.</div>`;
     console.error(err);

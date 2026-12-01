@@ -1,0 +1,23 @@
+[
+  {
+    "key": "hoc-foils",
+    "type": "cards",
+    "label": "The Hobbit — Foils",
+    "subtitle": "40 foil cards from The Hobbit: Eternal-Legal, priced daily.",
+    "set": "hoc",
+    "count": 40,
+    "thumb": "https://api.scryfall.com/cards/hoc/84?format=image&version=art_crop",
+    "route": "#/cards",
+    "sources": "Scryfall · TCGplayer · Manapool"
+  },
+  {
+    "key": "sealed-boxes",
+    "type": "sealed",
+    "label": "Sealed Booster Boxes",
+    "subtitle": "Collector booster boxes tracked across three marketplaces.",
+    "count": 1,
+    "thumb": "https://cdn.tcgtracking.com/product/541238_1000w.jpg",
+    "route": "#/sealed",
+    "sources": "TCGplayer · Manapool · Card Kingdom"
+  }
+]
