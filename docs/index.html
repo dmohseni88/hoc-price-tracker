@@ -440,13 +440,12 @@ async function loadTrackers(){
 }
 function trackerByKey(key){ return (TRACKERS||[]).find(t=>t.key===key) || null; }
 
+function modelFromText(t, text){
+  const rows = text ? Papa.parse(text, {header:true, skipEmptyLines:true}).data : [];
+  return t.type==="sealed" ? buildBoxModel(t, rows) : buildCardModel(t, rows);
+}
 function trackerModel(t){
-  if(!MODELS[t.key]){
-    MODELS[t.key] = repoText(`history/${t.key}.csv`).catch(()=>null).then(text => {
-      const rows = text ? Papa.parse(text, {header:true, skipEmptyLines:true}).data : [];
-      return t.type==="sealed" ? buildBoxModel(t, rows) : buildCardModel(t, rows);
-    });
-  }
+  if(!MODELS[t.key]) MODELS[t.key] = repoText(`history/${t.key}.csv`).catch(()=>null).then(text => modelFromText(t, text));
   return MODELS[t.key];
 }
 
@@ -882,8 +881,10 @@ function trackerHeaderHTML(t, model){
         <button class="danger-btn" data-act="delete-tracker">Delete this tracker</button></div>` : ""}
     <div id="addPanel">${addOpen ? (t.type==="sealed" ? addSealedHTML() : addCardsHTML()) : ""}</div>
     ${fresh ? `<div class="notice fresh-bar"><span>${plural(fresh, info.one+" has", info.many+" have")} no prices yet.
-        They'll be priced on the next daily run.</span>
-        <button class="ghost-btn" data-act="run-now">Fetch prices now</button></div>` : ""}
+        ${watching.has(t.key) ? (ghToken() ? "Fetching them now. They'll appear here on their own, usually in a minute or two."
+            : "They're fetched as soon as you submit the request on GitHub, and appear here on their own a minute or two later.")
+          : "They'll be priced on the next daily run."}</span>
+        ${watching.has(t.key) ? "" : `<button class="ghost-btn" data-act="run-now">Fetch prices now</button>`}</div>` : ""}
     <div class="form-msg" id="trackerMsg"></div>`;
 }
 
@@ -1515,6 +1516,64 @@ function slugKey(label){
   while(trackerByKey(key)) key = `${base}-${n++}`;
   return key;
 }
+/* ---- Prices for new items: fetch them without being asked, and show them when they land ---- */
+const watching = new Map();          // tracker key -> timer
+const WATCH_EVERY = 20000, WATCH_FOR = 15*60*1000;
+
+// The newest copy of a history file. The public raw copy lags by minutes, so ask the API.
+async function freshHistory(key){
+  const path = `history/${key}.csv`;
+  if(ghToken() && !LOCAL) return repoText(path);
+  if(LOCAL){ const r = await fetch(RAW + path, {cache:"no-store"}); return r.ok ? r.text() : null; }
+  try{
+    const r = await fetch(`${GH_API}/contents/${path}?ref=${BRANCH}`, {headers:{Accept:"application/vnd.github.raw+json"}, cache:"no-store"});
+    if(r.ok) return r.text();
+    if(r.status===404) return null;
+  }catch(e){}
+  return repoText(path);
+}
+// After something is added: start the price job (token saves only; a request
+// prices its own additions), then keep checking until the prices show up.
+function pricesWanted(key){
+  if(ghToken() && !LOCAL)
+    gh(`/actions/workflows/${WORKFLOW}/dispatches`, {method:"POST", body:JSON.stringify({ref:BRANCH})})
+      .catch(e => console.warn("couldn't start the price job; prices will come with the daily run", e));
+  watchPrices(key);
+}
+function watchPrices(key){
+  clearTimeout(watching.get(key));
+  const until = Date.now() + WATCH_FOR;
+  const tick = async () => {
+    const t = trackerByKey(key);
+    if(!t || Date.now() > until){ stopWatching(key); return; }
+    try{
+      const [old, text] = await Promise.all([trackerModel(t), freshHistory(key)]);
+      const model = modelFromText(t, text);
+      const priced = (m) => m.items.filter(c=>c.hasHistory).length;
+      if(priced(model) > priced(old) && !(addOpen && currentKey===key)){     // don't redraw under someone mid-add
+        MODELS[key] = Promise.resolve(model);
+        if(priced(model) >= model.items.length) watching.delete(key);
+        if(currentKey===key) route(true);
+        if(!watching.has(key)) return;
+      }
+    }catch(e){ console.warn("price check failed", e); }
+    if(watching.has(key)) watching.set(key, setTimeout(tick, WATCH_EVERY));
+  };
+  watching.set(key, setTimeout(tick, WATCH_EVERY));
+}
+// After a reload, pick the watch back up for anything still waiting on a request.
+function resumeWatching(){
+  const p = ghToken() ? null : getPending();
+  for(const o of (p ? p.ops : [])){
+    const key = o.op==="add_items" ? o.key : o.op==="add_tracker" && (o.tracker.items||[]).length ? o.tracker.key : null;
+    if(key && trackerByKey(key) && !watching.has(key)) watchPrices(key);
+  }
+}
+function stopWatching(key){
+  clearTimeout(watching.get(key));
+  if(watching.delete(key) && currentKey===key) route(true);
+}
+
 function refreshTracker(key){ delete MODELS[key]; modelReady.delete(key); return route(true); }
 
 /* ---- New tracker (Overview + Trackers pages) ---- */
@@ -1639,6 +1698,7 @@ async function saveCardsToTracker(t){
       for(const it of items) if(!tr.items.some(x=>x.id===it.id)) tr.items.push(it);
     }, `Add ${plural(items.length,"card","cards")} to ${t.label}`);
     addOpen = false; addCards = {text:"", foil:false, rows:[], busy:false};
+    pricesWanted(t.key);
     await refreshTracker(t.key);
     flash(savedMsg(`Added ${plural(items.length,"card","cards")}.`));
   }catch(e){
@@ -1735,6 +1795,7 @@ async function saveSealedToTracker(t, i){
       tr.items = tr.items || [];
       if(!tr.items.some(x=>String(x.tcgplayer_product_id)===String(p.id))) tr.items.push(item);
     }, `Add ${p.name} to ${t.label}`);
+    pricesWanted(t.key);
     await refreshTracker(t.key);      // the panel stays open so more can be added
     flash(savedMsg(`Added ${p.name}.`));
   }catch(e){ flash(explain(e), "err"); }
@@ -1953,6 +2014,7 @@ window.addEventListener("hashchange", () => route());
   if(!location.hash) history.replaceState(null, "", "#/overview");
   route();                          // Buy List and Settings can show right away
   TRACKERS = await loadTrackers();
+  resumeWatching();
   route(true);
 })();
 </script>
