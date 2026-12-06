@@ -3,13 +3,14 @@
 Daily price tracker for The Hobbit companion-Commander set (HOC) foil cards.
 """
 
-import csv
 import json
 import time
 import datetime
 from pathlib import Path
 from urllib.request import urlopen, Request
 from urllib.error import HTTPError, URLError
+
+from history import logged_keys, append_rows
 
 SCRYFALL_BASE = "https://api.scryfall.com/cards/hoc"
 CARDS_FILE = Path(__file__).parent / "cards.json"
@@ -39,10 +40,15 @@ def fetch_card(collector_number):
 def main():
     cards = load_cards()
     today = datetime.date.today().isoformat()
+    # Cards already logged today are skipped, so a second run the same day
+    # only fills in anything that failed the first time.
+    done = logged_keys(HISTORY_FILE, today, "collector_number")
     rows = []
 
     for card in cards:
         num = card["collector_number"]
+        if str(num) in done:
+            continue
         print(f"Fetching #{num:>3} {card['name']}...")
         data = fetch_card(num)
         time.sleep(REQUEST_DELAY)
@@ -61,17 +67,12 @@ def main():
         })
 
     if not rows:
-        print("No data fetched, aborting without writing.")
+        print(f"All {len(done)} cards already logged for {today}." if done
+              else "No data fetched, aborting without writing.")
         return
 
-    file_exists = HISTORY_FILE.exists()
-    with open(HISTORY_FILE, "a", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
-        if not file_exists:
-            writer.writeheader()
-        writer.writerows(rows)
-
-    print(f"\nLogged {len(rows)} cards for {today} -> {HISTORY_FILE.name}")
+    written = append_rows(HISTORY_FILE, rows, "collector_number")
+    print(f"\nLogged {written} cards for {today} -> {HISTORY_FILE.name}")
 
 
 if __name__ == "__main__":

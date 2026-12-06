@@ -12,13 +12,14 @@ Three sources per box, all joined by the TCGplayer product id:
 Config lives in boxes.json. Appends one row per box per day to box_price_history.csv.
 """
 
-import csv
 import json
 import re
 import datetime
 from pathlib import Path
 from urllib.request import urlopen, Request
 from urllib.error import HTTPError, URLError
+
+from history import append_rows
 
 TCG_BASE = "https://openapi.tcgtracking.com/v1/1/sets"
 MANAPOOL_SEALED = "https://manapool.com/api/v1/prices/sealed"
@@ -150,14 +151,10 @@ def main():
         print("No boxes configured; nothing written.")
         return
 
-    file_exists = HISTORY_FILE.exists()
-    with open(HISTORY_FILE, "a", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=FIELDNAMES)
-        if not file_exists:
-            writer.writeheader()
-        writer.writerows(rows)
-
-    print(f"\nLogged {len(rows)} box(es) for {today} -> {HISTORY_FILE.name}")
+    # skips boxes already logged today, so re-running the same day adds nothing twice
+    written = append_rows(HISTORY_FILE, rows, "box_key", FIELDNAMES)
+    print(f"\nLogged {written} box(es) for {today} -> {HISTORY_FILE.name}"
+          + (f" ({len(rows) - written} already logged)" if written < len(rows) else ""))
 
 
 if __name__ == "__main__":

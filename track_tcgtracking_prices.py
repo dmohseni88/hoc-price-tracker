@@ -6,12 +6,13 @@ which blends TCGplayer and Manapool pricing per product.
 No auth required. Docs: https://tcgtracking.com/tcgapi/
 """
 
-import csv
 import json
 import datetime
 from pathlib import Path
 from urllib.request import urlopen, Request
 from urllib.error import HTTPError, URLError
+
+from history import append_rows
 
 BASE = "https://tcgtracking.com/tcgapi/v1/1/sets/24691"  # 24691 = The Hobbit: Eternal-Legal (HOC)
 CARDS_FILE = Path(__file__).parent / "cards.json"
@@ -101,14 +102,10 @@ def main():
         print(f"  ! {len(missing)} card(s) not found in TCGTracking product list: "
               f"{', '.join(sorted(missing))}")
 
-    file_exists = HISTORY_FILE.exists()
-    with open(HISTORY_FILE, "a", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
-        if not file_exists:
-            writer.writeheader()
-        writer.writerows(rows)
-
-    print(f"\nLogged {len(rows)} cards for {today} -> {HISTORY_FILE.name}")
+    # skips cards already logged today, so re-running the same day adds nothing twice
+    written = append_rows(HISTORY_FILE, rows, "collector_number")
+    print(f"\nLogged {written} cards for {today} -> {HISTORY_FILE.name}"
+          + (f" ({len(rows) - written} already logged)" if written < len(rows) else ""))
 
 
 if __name__ == "__main__":
