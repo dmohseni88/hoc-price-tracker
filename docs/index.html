@@ -277,6 +277,10 @@ a.boxprice:hover{border-color:var(--border-strong);box-shadow:var(--shadow-sm)}
 .rm-btn.static{position:static;flex:none;background:#fff6f5;color:var(--bad);border:1px solid #f5c2bd;box-shadow:none}
 .rm-btn.static:hover{background:var(--bad);color:#fff}
 .manage-bar,.fresh-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:20px;padding:14px 18px}
+.pending-bar{width:calc(100% - 48px);max-width:calc(var(--maxw) - 48px);margin:20px auto -12px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 18px;border-color:var(--border-strong)}
+.pending-bar[hidden]{display:none}
+.pending-bar b{color:var(--text)}
+.pending-bar .btn-row{margin:0}
 .pick-list{margin-top:14px;border:1px solid var(--border);border-radius:14px;overflow:hidden}
 .pick-row{display:flex;align-items:center;gap:12px;padding:9px 12px;border-bottom:1px solid var(--border);flex-wrap:wrap}
 .pick-row:last-child{border-bottom:none}
@@ -328,6 +332,8 @@ footer a{color:var(--accent)}
     </nav>
   </div>
 </header>
+
+<div class="notice pending-bar" id="pendingBar" hidden></div>
 
 <main id="view"><div class="loading">Loading prices…</div></main>
 
@@ -386,9 +392,12 @@ function groupBy(rows, key){
 }
 
 /* ══════════════════════════════════════════════════════════════════════
-   GITHUB — the site is static, so edits are saved by committing trackers.json
-   through the GitHub API with a token the owner pastes in once (Settings).
-   The token lives only in this browser's localStorage.
+   GITHUB — the site is static, so it can't write to the repo by itself.
+   Edits are saved one of two ways:
+     · no setup: the change is handed to GitHub as a pre-filled issue; the
+       owner submits it and the Tracker Request workflow applies it.
+     · optional: with a token saved in Settings (this browser's localStorage
+       only), trackers.json is committed straight through the GitHub API.
    ══════════════════════════════════════════════════════════════════════ */
 const ghToken = () => store.get(TOKEN_KEY) || "";
 
@@ -426,7 +435,7 @@ let TRACKERS = null;      // null = not loaded yet
 const MODELS = {};        // tracker key -> promise of {items, maxDate}
 
 async function loadTrackers(){
-  try{ const text = await repoText("trackers.json"); return text ? JSON.parse(text) : []; }
+  try{ const text = await repoText("trackers.json"); return withPending(text ? JSON.parse(text) : []); }
   catch(e){ console.warn("trackers.json load failed", e); return []; }
 }
 function trackerByKey(key){ return (TRACKERS||[]).find(t=>t.key===key) || null; }
@@ -441,8 +450,115 @@ function trackerModel(t){
   return MODELS[t.key];
 }
 
-// Read-modify-write trackers.json on GitHub. `mutate` gets the freshest list.
+/* ---- Saving without a token: hand the change to GitHub as an issue ---- */
+const PENDING_KEY = "magicgate.pending";
+const PENDING_TTL = 30*60*1000;     // stop showing an unsent change after this long
+const REQUEST_URL_MAX = 7000;       // GitHub rejects much longer issue links
+let handedOff = false;              // did the last save go out as a request?
+let requestOpened = false;          // ...and did its GitHub tab open?
+
+// The same ops apply_request.py understands; every one is safe to repeat.
+function applyOps(list, ops){
+  for(const o of ops){
+    const t = o.key && list.find(x=>x.key===o.key);
+    if(o.op==="add_tracker"){ if(!list.some(x=>x.key===o.tracker.key)) list.push(JSON.parse(JSON.stringify(o.tracker))); }
+    else if(o.op==="delete_tracker"){ if(t) list.splice(list.indexOf(t), 1); }
+    else if(o.op==="add_items"){ if(t){ t.items = t.items||[]; for(const it of o.items) if(!t.items.some(x=>x.id===it.id)) t.items.push(it); } }
+    else if(o.op==="remove_items"){ if(t) t.items = (t.items||[]).filter(x=>!o.ids.includes(x.id)); }
+  }
+  return list;
+}
+function diffOps(before, after){
+  const ops = [];
+  for(const t of before) if(!after.some(x=>x.key===t.key)) ops.push({op:"delete_tracker", key:t.key});
+  for(const t of after){
+    const old = before.find(x=>x.key===t.key);
+    if(!old){ ops.push({op:"add_tracker", tracker:t}); continue; }
+    const had = new Set((old.items||[]).map(i=>i.id)), has = new Set((t.items||[]).map(i=>i.id));
+    const gone = (old.items||[]).filter(i=>!has.has(i.id)).map(i=>i.id);
+    const added = (t.items||[]).filter(i=>!had.has(i.id));
+    if(gone.length) ops.push({op:"remove_items", key:t.key, ids:gone});
+    if(added.length) ops.push({op:"add_items", key:t.key, items:added});
+  }
+  return ops;
+}
+
+// Changes sent to GitHub but not yet visible in trackers.json are kept here and
+// replayed over what we load, so the site shows them straight away.
+function getPending(){
+  try{ const p = JSON.parse(store.get(PENDING_KEY) || "null"); return p && Date.now()-p.at < PENDING_TTL ? p : null; }
+  catch(e){ return null; }
+}
+function setPending(p){
+  if(p) store.set(PENDING_KEY, JSON.stringify(p)); else store.remove(PENDING_KEY);
+  renderPendingBar();
+}
+function withPending(list){
+  const p = getPending();
+  if(!p || ghToken()){ setPending(null); return list; }
+  const next = applyOps(JSON.parse(JSON.stringify(list)), p.ops);
+  if(JSON.stringify(next) === JSON.stringify(list)){ setPending(null); return list; }   // GitHub has caught up
+  renderPendingBar();
+  return next;
+}
+
+async function openRequest(ops, title){
+  const link = (body) => `https://github.com/${REPO}/issues/new?title=${encodeURIComponent("[magic-gate] "+title)}&body=${encodeURIComponent(body)}`;
+  const body = `${title}\n\nSubmit this as it is. Magic Gate applies it and closes it, usually within a minute.\n\n\`\`\`json\n${JSON.stringify({ops})}\n\`\`\`\n`;
+  let url = link(body);
+  if(url.length > REQUEST_URL_MAX){     // too long for a link: put it on the clipboard instead
+    try{ await navigator.clipboard.writeText(body); }
+    catch(e){ throw new Error("That's too much to send in one request. Add fewer at a time, or save a token in Settings."); }
+    url = link("Paste here (Ctrl+V) and submit. The request was copied to your clipboard.");
+  }
+  const win = window.open(url, "_blank");
+  if(win){ try{ win.opener = null; }catch(e){} }
+  return !!win;
+}
+
+function renderPendingBar(){
+  const bar = $("#pendingBar"); if(!bar) return;
+  const p = ghToken() ? null : getPending();
+  bar.hidden = !p;
+  if(!p) return;
+  bar.innerHTML = `<span><b>Waiting for GitHub:</b> ${esc(p.title)}. It shows here already, but is only kept once you submit the request on GitHub.</span>
+    <span class="btn-row"><button class="ghost-btn" type="button" data-pending="open">Open request</button>
+    <button class="ghost-btn" type="button" data-pending="discard">Discard</button></span>`;
+}
+async function onPendingClick(e){
+  const act = e.target.closest("[data-pending]")?.dataset.pending;
+  const p = getPending();
+  if(!act || !p) return;
+  if(act==="open"){ try{ await openRequest(p.ops, p.title); }catch(err){ alert(err.message); } return; }
+  if(!confirm("Discard this change? If you already submitted it on GitHub it will still be applied.")) return;
+  setPending(null);
+  Object.keys(MODELS).forEach(k=>delete MODELS[k]); modelReady.clear();
+  TRACKERS = await loadTrackers();
+  route(true);
+}
+// What to tell the owner after a save.
+const savedMsg = (msg) => !handedOff ? msg
+  : msg + (requestOpened ? " Submit the request that opened on GitHub to keep it." : " Press “Open request” at the top to send it to GitHub.");
+
+// Save a change to the tracker list. `mutate` edits the list in place.
+// With a token: read-modify-write trackers.json on GitHub (mutate gets the freshest copy).
+// Without: work out what changed and hand that to GitHub as a request.
 async function saveTrackers(mutate, message){
+  handedOff = false;
+  if(!ghToken()){
+    const before = TRACKERS || [];
+    const list = JSON.parse(JSON.stringify(before));
+    mutate(list);
+    const ops = diffOps(before, list);
+    if(!ops.length) return list;
+    const prev = getPending();
+    const next = {ops:(prev ? prev.ops : []).concat(ops), at:Date.now(), title: prev ? "Tracker changes" : message};
+    requestOpened = await openRequest(next.ops, next.title);
+    handedOff = true;
+    TRACKERS = list;
+    setPending(next);
+    return list;
+  }
   for(let attempt=0; ; attempt++){
     const file = await gh(`/contents/trackers.json?ref=${BRANCH}`);
     const list = JSON.parse(b64decode(file.content));
@@ -1383,23 +1499,15 @@ function renderBuy(){
    EDITING — create trackers, add / remove items, saved to GitHub.
    ══════════════════════════════════════════════════════════════════════ */
 let currentKey = null;        // tracker being viewed
-let afterToken = null;        // where to return once a token is saved
 
 function flash(msg, kind="ok", sel="#trackerMsg"){
   const el = $(sel) || $("#ntMsg");
   if(el){ el.textContent = msg; el.className = "form-msg " + kind; }
 }
 function explain(e){
-  if(e.status===401) return "GitHub rejected the saved token. Check it in Settings.";
+  if(e.status===401) return "GitHub rejected the saved token. Check it in Settings, or forget it there to save through GitHub requests instead.";
   if(e.status===403 || e.status===404) return "The saved token isn't allowed to do that on this repo. Check its permissions in Settings.";
   return e.message || String(e);
-}
-// Editing needs a token; without one, send the owner to Settings and come back after.
-function requireToken(){
-  if(ghToken()) return true;
-  afterToken = location.hash;
-  location.hash = "#/settings";
-  return false;
 }
 function slugKey(label){
   const base = label.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40) || "tracker";
@@ -1418,7 +1526,6 @@ function bindNewTrackerForm(){
     const label = $("#ntName").value.trim();
     const type = form.elements.ntType.value;
     if(!label){ flash("Give the tracker a name first.", "err", "#ntMsg"); $("#ntName").focus(); return; }
-    if(!requireToken()) return;
     const key = slugKey(label);
     flash("Creating…", "ok", "#ntMsg");
     try{
@@ -1514,7 +1621,6 @@ async function findCardsToAdd(t){
 }
 
 async function saveCardsToTracker(t){
-  if(!requireToken()) return;
   const picks = addCards.rows.filter(r=>r.status==="ok" && !r.dup).map(r=>({p:r.prints[r.sel], foil:r.foil}));
   if(!picks.length) return;
   const btn = $("#acSave"); if(btn){ btn.disabled = true; btn.textContent = "Saving…"; }
@@ -1534,7 +1640,7 @@ async function saveCardsToTracker(t){
     }, `Add ${plural(items.length,"card","cards")} to ${t.label}`);
     addOpen = false; addCards = {text:"", foil:false, rows:[], busy:false};
     await refreshTracker(t.key);
-    flash(`Added ${plural(items.length,"card","cards")}.`);
+    flash(savedMsg(`Added ${plural(items.length,"card","cards")}.`));
   }catch(e){
     if(btn){ btn.disabled = false; btn.textContent = "Try again"; }
     flash(explain(e), "err");
@@ -1617,7 +1723,6 @@ async function pickSealedSet(t, id){
 }
 
 async function saveSealedToTracker(t, i){
-  if(!requireToken()) return;
   const p = addSealed.products[i];
   const item = {id:`tcg-${p.id}`, name:p.name, set_code:p.set_code, set_name:p.set_name, tcg_set_id:p.tcg_set_id,
     tcgplayer_product_id:p.id, tcgplayer_url:`https://www.tcgplayer.com/product/${p.id}`,
@@ -1631,7 +1736,7 @@ async function saveSealedToTracker(t, i){
       if(!tr.items.some(x=>String(x.tcgplayer_product_id)===String(p.id))) tr.items.push(item);
     }, `Add ${p.name} to ${t.label}`);
     await refreshTracker(t.key);      // the panel stays open so more can be added
-    flash(`Added ${p.name}.`);
+    flash(savedMsg(`Added ${p.name}.`));
   }catch(e){ flash(explain(e), "err"); }
 }
 
@@ -1670,7 +1775,7 @@ function bindAddPanel(t){
 /* ---- Remove / delete / fetch now ---- */
 async function removeItem(t, id){
   const it = (t.items||[]).find(x=>x.id===id);
-  if(!it || !requireToken()) return;
+  if(!it) return;
   if(!confirm(`Stop tracking ${it.name}?`)) return;
   try{
     await saveTrackers(list => {
@@ -1678,16 +1783,15 @@ async function removeItem(t, id){
       if(tr) tr.items = (tr.items||[]).filter(x=>x.id!==id);
     }, `Remove ${it.name} from ${t.label}`);
     await refreshTracker(t.key);
-    flash(`Removed ${it.name}.`);
+    flash(savedMsg(`Removed ${it.name}.`));
   }catch(e){ flash(explain(e), "err"); }
 }
 
 async function deleteTracker(t){
-  if(!requireToken()) return;
   if(!confirm(`Delete the tracker "${t.label}" and its price history? This can't be undone from the site.`)) return;
   try{
     await saveTrackers(list => { const i = list.findIndex(x=>x.key===t.key); if(i>=0) list.splice(i,1); }, `Delete tracker: ${t.label}`);
-    try{   // its history file goes too, if it has one yet
+    if(!handedOff) try{   // its history file goes too, if it has one yet (a request removes it itself)
       const f = await gh(`/contents/history/${t.key}.csv?ref=${BRANCH}`);
       await gh(`/contents/history/${t.key}.csv`, {method:"DELETE", body:JSON.stringify({message:`Delete history for ${t.label}`, sha:f.sha, branch:BRANCH})});
     }catch(e){ if(e.status!==404) console.warn("history file not deleted", e); }
@@ -1697,9 +1801,15 @@ async function deleteTracker(t){
 }
 
 async function runTrackerNow(btn){
-  if(!requireToken()) return;
   btn.disabled = true;
   try{
+    if(!ghToken()){
+      const opened = await openRequest([{op:"fetch"}], "Fetch prices now");
+      btn.disabled = false;
+      flash(opened ? "Submit the request that opened on GitHub. Prices usually land about a minute later — reload the page then."
+                   : "Your browser blocked the GitHub tab. Allow pop-ups for this site and press the button again.", opened ? "ok" : "err");
+      return;
+    }
     await gh(`/actions/workflows/${WORKFLOW}/dispatches`, {method:"POST", body:JSON.stringify({ref:BRANCH})});
     flash("Started. Prices usually land in about a minute — reload the page then.");
   }catch(e){
@@ -1737,8 +1847,10 @@ function renderSettings(note){
     <div class="section-title"><h2>Settings</h2></div>
     <section class="panel" style="max-width:760px">
       <div class="eyebrow" style="margin-bottom:8px">GitHub connection</div>
-      <p class="tracker-sub">Magic Gate is a static page, so adding or removing trackers is saved by committing to your GitHub repo.
-        That needs an access token, pasted here once. It is stored only in this browser and sent only to GitHub.</p>
+      <p class="tracker-sub"><b>No setup is needed.</b> Magic Gate is a static page, so when you add or remove something it opens
+        a pre-filled request on GitHub. Submit it there (you need to be signed in to GitHub as the repo owner) and the change is applied within a minute or so.</p>
+      <p class="tracker-sub" style="margin-top:10px"><b>Optional: save instantly.</b> With an access token pasted here once, changes are saved straight away
+        with no trip to GitHub. It is stored only in this browser and sent only to GitHub.</p>
       <ol class="steps">
         <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → new fine-grained token</a>.</li>
         <li>Repository access: <b>Only select repositories</b> → <code>${esc(REPO)}</code>.</li>
@@ -1750,7 +1862,7 @@ function renderSettings(note){
         <button class="pill-btn" type="submit">Save token</button>
         ${has?`<button class="ghost-btn" type="button" id="tokForget">Forget token</button>`:""}
       </form>
-      <div class="form-msg ${note?note.kind:""}" id="tokMsg">${note?esc(note.msg):(has?"A token is saved in this browser.":"Not connected. You can still browse everything.")}</div>
+      <div class="form-msg ${note?note.kind:""}" id="tokMsg">${note?esc(note.msg):(has?"A token is saved in this browser. Changes save instantly.":"No token saved. Changes are sent as GitHub requests.")}</div>
     </section>`;
   $("#tokForm").addEventListener("submit", async e => {
     e.preventDefault();
@@ -1763,9 +1875,7 @@ function renderSettings(note){
       if(repo.permissions && repo.permissions.push===false) throw Object.assign(new Error("That token can read the repo but not write to it. Give it Contents: Read and write."), {keep:true});
       Object.keys(MODELS).forEach(k=>delete MODELS[k]); modelReady.clear();
       TRACKERS = await loadTrackers();
-      const back = afterToken; afterToken = null;
-      if(back){ location.hash = back; return; }
-      renderSettings({kind:"ok", msg:"Connected. You can now add and remove trackers."});
+      renderSettings({kind:"ok", msg:"Connected. Changes now save instantly."});
     }catch(err){
       if(!err.keep) store.remove(TOKEN_KEY);
       renderSettings({kind:"err", msg: err.status===401 ? "GitHub didn't accept that token. Check you copied all of it."
@@ -1773,7 +1883,7 @@ function renderSettings(note){
     }
   });
   const forget = $("#tokForget");
-  if(forget) forget.addEventListener("click", () => { store.remove(TOKEN_KEY); renderSettings({kind:"ok", msg:"Token forgotten on this browser."}); });
+  if(forget) forget.addEventListener("click", () => { store.remove(TOKEN_KEY); renderSettings({kind:"ok", msg:"Token forgotten on this browser. Changes go through GitHub requests again."}); });
 }
 
 /* ══════════════════════════════════════════════════════════════════════
@@ -1839,6 +1949,7 @@ window.addEventListener("hashchange", () => route());
    ══════════════════════════════════════════════════════════════════════ */
 (async function(){
   $("#view").addEventListener("click", onViewClick);
+  $("#pendingBar").addEventListener("click", onPendingClick);
   if(!location.hash) history.replaceState(null, "", "#/overview");
   route();                          // Buy List and Settings can show right away
   TRACKERS = await loadTrackers();

@@ -36,14 +36,24 @@ A tracker is a named group of things of one **type**:
 **Manage** on a tracker shows a **Remove** button on each item and
 **Delete this tracker**.
 
-### Saving needs a GitHub token (one-time)
+### How saving works
 
-The site is a static page, so it saves by committing `trackers.json` to this
-repo through the GitHub API. Open **settings** (link in the footer) and paste a
-fine-grained token limited to this repo with **Contents: Read and write**
-(add **Actions: Read and write** for "Fetch prices now"). The token is kept in
-that browser's local storage and is only ever sent to GitHub. Without a token
-the site is read-only.
+The site is a static page, so it can't write to this repo by itself.
+
+- **No setup (default).** When you add or remove something, the site opens a
+  pre-filled GitHub issue titled `[magic-gate] ...` in a new tab. Press
+  **Submit new issue** (you must be signed in to GitHub as the repo owner).
+  The **Tracker Request** workflow applies the change to `trackers.json`,
+  prices anything new, comments with what it did, and closes the issue,
+  usually within a minute. Meanwhile the site already shows the change, with a
+  "Waiting for GitHub" bar until the repo catches up. Issues opened by anyone
+  else are ignored. A request too long for a link (roughly 35+ cards at once)
+  is copied to your clipboard to paste into the issue instead.
+- **Optional: instant saves.** Open **settings** (link in the footer) and paste
+  a fine-grained token limited to this repo with **Contents: Read and write**
+  (add **Actions: Read and write** for "Fetch prices now"). Changes are then
+  committed straight through the GitHub API. The token is kept in that
+  browser's local storage and is only ever sent to GitHub.
 
 ### How it's stored
 
@@ -75,6 +85,8 @@ just read it.
 - `history/` — one price-history CSV per tracker.
 - `track.py` — the daily job: prices every item in every tracker and appends
   to its history file. `python track.py <key>` runs just one tracker.
+- `apply_request.py` — applies a change requested from the site (run by the
+  Tracker Request workflow on the issue the site opens).
 - `history.py` — appends rows to a history CSV, skipping any item already
   logged that day (see Notes).
 - `trend.py` — prints latest price + 7d/30d % change + min/max per card for
