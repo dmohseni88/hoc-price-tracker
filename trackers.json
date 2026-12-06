@@ -386,5 +386,12 @@
         "image_url": "https://cdn.tcgtracking.com/product/541238_1000w.jpg"
       }
     ]
+  },
+  {
+    "key": "ixalan",
+    "type": "sealed",
+    "label": "Ixalan",
+    "subtitle": "",
+    "items": []
   }
 ]
