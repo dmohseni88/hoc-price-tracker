@@ -392,6 +392,19 @@
     "type": "sealed",
     "label": "Ixalan",
     "subtitle": "",
-    "items": []
+    "items": [
+      {
+        "id": "tcg-516614",
+        "name": "The Lost Caverns of Ixalan Collector Booster Display",
+        "set_code": "LCI",
+        "set_name": "The Lost Caverns of Ixalan",
+        "tcg_set_id": 23312,
+        "tcgplayer_product_id": 516614,
+        "tcgplayer_url": "https://www.tcgplayer.com/product/516614",
+        "manapool_url": null,
+        "cardkingdom_url": "https://www.cardkingdom.com/mtg-sealed/the-lost-caverns-of-ixalan-collector-booster-box",
+        "image_url": "https://cdn.tcgtracking.com/product/516614_1000w.jpg"
+      }
+    ]
   }
 ]
