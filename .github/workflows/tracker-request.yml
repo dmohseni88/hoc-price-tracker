@@ -20,13 +20,15 @@ jobs:
       ISSUE_BODY: ${{ github.event.issue.body }}
       ISSUE_NUMBER: ${{ github.event.issue.number }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      REQUEST_OUT: ${{ runner.temp }}/request.json
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+
+      - name: Choose where the result is written
+        run: echo "REQUEST_OUT=$RUNNER_TEMP/request.json" >> "$GITHUB_ENV"
 
       # Other runs (the daily job, another request) may push meanwhile, so each
       # attempt starts again from the newest main instead of merging.
