@@ -1,0 +1,2 @@
+# History CSVs are written by Python's csv module (CRLF rows) on every platform; store them as-is.
+*.csv -text

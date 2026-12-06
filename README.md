@@ -3,82 +3,91 @@
 My one-stop Magic: The Gathering price site, live at
 <https://dmohseni88.github.io/hoc-price-tracker/>. It has three parts:
 
-- **Trackers** — labeled groups of things priced every day. Today: the HOC
-  foils and sealed booster boxes.
+- **Overview** — every active tracker, each with its most valuable item
+  featured, plus a quick-add form for new trackers.
+- **Trackers** — labeled groups of cards or sealed products, priced every day.
 - **Buy List** — paste any cards and compare TCGplayer, Manapool and Card Kingdom.
-- **Overview** — the headline numbers for the HOC foils.
 
 ## Trackers
 
-The **Trackers** tab (`#/trackers`) shows one tile per group, read from
-`trackers.json`. Each entry has a `key`, a `type` (`cards` or `sealed`), a
-`label`, `subtitle`, `thumb` image, `sources` line and a `count` shown on the
-tile. The count is typed by hand, so update it when a group grows. A tile
-opens `#/tracker/<key>`; the older `#/cards` and `#/sealed` links still work.
+A tracker is a named group of things of one **type**:
 
-### HOC foils (`type: cards`)
+- **Cards** — single cards, each an exact printing and finish. Scryfall
+  supplies the TCGplayer market price; TCGTracking supplies the TCGplayer low
+  and the Manapool price and stock.
+- **Sealed** — booster boxes, bundles and other sealed products. TCGTracking
+  supplies TCGplayer low + market, Manapool's public API supplies its low,
+  market and stock, and Card Kingdom's sealed pricelist supplies its price.
 
-Tracks daily foil prices for the 40 special-guest / legendary cards in
-`cards.json`, from *The Hobbit* companion Commander set (HOC). Scryfall
-supplies `usd_foil` (which mirrors TCGplayer market price); TCGTracking
-supplies the TCGplayer low and Manapool prices.
+### Adding from the site
 
-### Sealed booster boxes (`type: sealed`)
+1. **Create the tracker**: on Overview or Trackers, type a name, pick Cards or
+   Sealed, and press **Create tracker**.
+2. **Add things to it**: open the tracker and press **+ Add cards** / **+ Add products**.
+   - Cards: paste a list (one per line, same formats as the Buy List). Each
+     line shows a dropdown of printings, cheapest first; pick the one to track.
+     Add `*F*` to a line, or tick **Track the foil versions**, for foils.
+   - Sealed: search for the set, pick it, then press **Add** on any of its
+     sealed products. The Card Kingdom listing is preselected when the names
+     match exactly; otherwise choose it from the dropdown.
+3. New items show **New** until they have prices. They're priced on the next
+   daily run, or right away with **Fetch prices now**.
 
-Tracks each box in `boxes.json` across three sites, all joined by the
-TCGplayer product id:
+**Manage** on a tracker shows a **Remove** button on each item and
+**Delete this tracker**.
 
-- **TCGplayer** low + market, from TCGTracking's set pricing (`tcg_set_id`).
-- **Manapool** low + market + stock, from Manapool's public sealed-price API.
-- **Card Kingdom** list price, read from the product page (`cardkingdom_url`).
+### Saving needs a GitHub token (one-time)
 
-To add a box, add an entry to `boxes.json` with its `key`, `name`,
-`tcg_set_id`, `tcgplayer_product_id`, the three product URLs and an
-`image_url`, then bump the `count` on the sealed tile in `trackers.json`.
-The box page shows the current prices, the cheapest place to buy, the
-all-time low and a price-history chart.
+The site is a static page, so it saves by committing `trackers.json` to this
+repo through the GitHub API. Open **settings** (link in the footer) and paste a
+fine-grained token limited to this repo with **Contents: Read and write**
+(add **Actions: Read and write** for "Fetch prices now"). The token is kept in
+that browser's local storage and is only ever sent to GitHub. Without a token
+the site is read-only.
+
+### How it's stored
+
+- `trackers.json` — every tracker and its items:
+  `{key, type, label, subtitle, items: [...]}`. A card item is
+  `{id, name, set, cn, finish, tcgplayer_id, tcg_set_id}`; a sealed item is
+  `{id, name, set_code, set_name, tcg_set_id, tcgplayer_product_id,
+  tcgplayer_url, manapool_url, cardkingdom_url, image_url}`.
+- `history/<tracker key>.csv` — one row per item per day.
+  Cards: `date,item,name,scry,eur,tcg_low,tcg_market,manapool,manapool_qty`.
+  Sealed: `date,item,name,tcg_low,tcg_market,manapool_low,manapool_market,manapool_qty,cardkingdom`.
+
+You can also edit `trackers.json` by hand; the site and the daily job both
+just read it.
 
 ## Setup
 
-1. Push this folder to its own repo, or drop it into your existing repricer
-   repo as a subfolder.
-2. Repo Settings → Actions → General → Workflow permissions → set to
+1. Repo Settings → Actions → General → Workflow permissions → set to
    **Read and write permissions** (needed so the workflow can commit the
    price-history CSVs back).
+2. Repo **Settings → Pages → Source** → **Deploy from a branch**, branch
+   **main**, folder **/docs**.
 3. That's it — the workflow runs daily at 13:00 UTC and on-demand via the
    **Run workflow** button on the Actions tab.
 
 ## Files
 
-- `cards.json` — the 40 cards with their HOC collector numbers.
-- `track_prices.py` — fetches each card from Scryfall, appends a row per
-  card to `price_history.csv` (created on first run).
-- `track_tcgtracking_prices.py` — fetches TCGplayer + Manapool foil prices
-  via the free TCGTracking.com API, appends to `tcgtracking_price_history.csv`.
-- `boxes.json` — the sealed boxes to track.
-- `track_box_prices.py` — prices each box on TCGplayer, Manapool and Card
-  Kingdom, appends to `box_price_history.csv`.
-- `trackers.json` — the groups shown on the Trackers tab.
-- `history.py` — shared by the three trackers. It appends rows to a history
-  CSV and skips any item already logged that day (see Notes).
-- `trend.py` — reads the Scryfall history and prints latest price + 7d/30d
-  % change + min/max seen per card. Run locally any time: `python trend.py`.
+- `trackers.json` — the trackers and their items (see above).
+- `history/` — one price-history CSV per tracker.
+- `track.py` — the daily job: prices every item in every tracker and appends
+  to its history file. `python track.py <key>` runs just one tracker.
+- `history.py` — appends rows to a history CSV, skipping any item already
+  logged that day (see Notes).
+- `trend.py` — prints latest price + 7d/30d % change + min/max per card for
+  one cards tracker: `python trend.py [tracker key]` (default `hoc-foils`).
 - `build_ck_index.py` — downloads Card Kingdom's full pricelist (~70 MB) and
   trims it to `ck_prices.json` (~10 MB, one entry per printing) for the Buy List.
-- `docs/index.html` — the whole site (see below).
-- `.github/workflows/track-prices.yml` — the daily cron, runs the three
-  trackers and rebuilds the Card Kingdom index.
+- `docs/index.html` — the whole site, a single page.
+- `.github/workflows/track-prices.yml` — the daily cron: runs `track.py` and
+  rebuilds the Card Kingdom index.
 
-## Site (GitHub Pages)
-
-`docs/index.html` is a single page that reads the JSON configs and history
-CSVs straight from the repo. The HOC tracker shows a grid of all 40 cards
-with their latest Scryfall / TCGplayer / Manapool prices, plus a per-card
-price-history chart.
-
-To turn it on: repo **Settings → Pages → Source** → set to **Deploy from a
-branch**, branch **main**, folder **/docs** → Save. After a minute or two
-it'll be live at `https://dmohseni88.github.io/hoc-price-tracker/`.
+To preview locally, serve the repo root (`python -m http.server`) and open
+`/docs/index.html`; on localhost the page reads the files beside it instead
+of GitHub.
 
 ## Buy List
 

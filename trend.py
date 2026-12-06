@@ -1,26 +1,29 @@
 #!/usr/bin/env python3
 """
-Print a trend summary from price_history.csv: latest foil price, % change
-over the last 7 and 30 days, and the min/max seen so far. No buy/sell
-signal logic on purpose — just the numbers, so you can make the call.
+Print a trend summary for one cards tracker: latest price (Scryfall's copy of
+the TCGplayer market price), % change over the last 7 and 30 days, and the
+min/max seen so far. No buy/sell signal logic on purpose — just the numbers,
+so you can make the call.
 
-Usage: python trend.py
+Usage: python trend.py [tracker key]     (default: hoc-foils)
 """
 
 import csv
 import datetime
+import sys
 from collections import defaultdict
 from pathlib import Path
 
-HISTORY_FILE = Path(__file__).parent / "price_history.csv"
+TRACKER = sys.argv[1] if len(sys.argv) > 1 else "hoc-foils"
+HISTORY_FILE = Path(__file__).parent / "history" / f"{TRACKER}.csv"
 
 
 def load_history():
     series_by_card = defaultdict(list)
     with open(HISTORY_FILE, encoding="utf-8") as f:
         for row in csv.DictReader(f):
-            if row["usd_foil"]:
-                series_by_card[row["name"]].append((row["date"], float(row["usd_foil"])))
+            if row["scry"]:
+                series_by_card[row["name"]].append((row["date"], float(row["scry"])))
     for name in series_by_card:
         series_by_card[name].sort()
     return series_by_card
@@ -43,12 +46,12 @@ def fmt_pct(value):
 
 def main():
     if not HISTORY_FILE.exists():
-        print("No price_history.csv yet. Run track_prices.py first.")
+        print(f"No history/{TRACKER}.csv yet. Run track.py first.")
         return
 
     history = load_history()
     if not history:
-        print("price_history.csv exists but has no foil price data yet.")
+        print(f"history/{TRACKER}.csv exists but has no price data yet.")
         return
 
     today = datetime.date.today()

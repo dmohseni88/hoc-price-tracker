@@ -1,4 +1,4 @@
-name: Track HOC Prices
+name: Track Prices
 
 on:
   schedule:
@@ -7,6 +7,12 @@ on:
 
 permissions:
   contents: write
+
+# "Fetch prices now" on the site can start a run while the daily one is going;
+# queue them rather than letting two runs push at once.
+concurrency:
+  group: track-prices
+  cancel-in-progress: false
 
 jobs:
   track-prices:
@@ -18,21 +24,17 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Fetch and log Scryfall prices
-        run: python track_prices.py
-
-      - name: Fetch and log TCGplayer + Manapool prices
-        run: python track_tcgtracking_prices.py
-
-      - name: Fetch and log sealed booster box prices
-        run: python track_box_prices.py
+      - name: Price every tracker in trackers.json
+        run: python track.py
 
       - name: Commit updated history
         run: |
           git config user.name "hoc-price-tracker-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add price_history.csv tcgtracking_price_history.csv box_price_history.csv
+          git add history
           git diff --staged --quiet || git commit -m "Price update $(date -u +%Y-%m-%d)"
+          # trackers.json may have been edited from the site while this ran
+          git pull --rebase
           git push
 
       # Card Kingdom index for the Buy List page. It's ~10 MB and changes daily, so it

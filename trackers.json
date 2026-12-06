@@ -3,21 +3,388 @@
     "key": "hoc-foils",
     "type": "cards",
     "label": "The Hobbit — Foils",
-    "subtitle": "40 foil cards from The Hobbit: Eternal-Legal, priced daily.",
-    "set": "hoc",
-    "count": 40,
-    "thumb": "https://api.scryfall.com/cards/hoc/84?format=image&version=art_crop",
-    "route": "#/cards",
-    "sources": "Scryfall · TCGplayer · Manapool"
+    "subtitle": "Foil cards from The Hobbit: Eternal-Legal, priced daily.",
+    "items": [
+      {
+        "id": "hoc-79-f",
+        "name": "Andúril, Flame of the West",
+        "set": "hoc",
+        "cn": "79",
+        "finish": "foil",
+        "tcgplayer_id": 707443,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-80-f",
+        "name": "Andúril, Narsil Reforged",
+        "set": "hoc",
+        "cn": "80",
+        "finish": "foil",
+        "tcgplayer_id": 707513,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-68-f",
+        "name": "Aragorn and Arwen, Wed",
+        "set": "hoc",
+        "cn": "68",
+        "finish": "foil",
+        "tcgplayer_id": 707290,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-69-f",
+        "name": "Aragorn, the Uniter",
+        "set": "hoc",
+        "cn": "69",
+        "finish": "foil",
+        "tcgplayer_id": 707439,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-70-f",
+        "name": "Arwen, Mortal Queen",
+        "set": "hoc",
+        "cn": "70",
+        "finish": "foil",
+        "tcgplayer_id": 708233,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-64-f",
+        "name": "Arwen, Weaver of Hope",
+        "set": "hoc",
+        "cn": "64",
+        "finish": "foil",
+        "tcgplayer_id": 708220,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-81-f",
+        "name": "Bilbo's Ring",
+        "set": "hoc",
+        "cn": "81",
+        "finish": "foil",
+        "tcgplayer_id": 708252,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-62-f",
+        "name": "Call Forth the Tempest",
+        "set": "hoc",
+        "cn": "62",
+        "finish": "foil",
+        "tcgplayer_id": 707086,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-63-f",
+        "name": "Cavern-Hoard Dragon",
+        "set": "hoc",
+        "cn": "63",
+        "finish": "foil",
+        "tcgplayer_id": 707436,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-53-f",
+        "name": "Dawn of a New Age",
+        "set": "hoc",
+        "cn": "53",
+        "finish": "foil",
+        "tcgplayer_id": 709571,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-65-f",
+        "name": "Delighted Halfling",
+        "set": "hoc",
+        "cn": "65",
+        "finish": "foil",
+        "tcgplayer_id": 707288,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-66-f",
+        "name": "Elven Chorus",
+        "set": "hoc",
+        "cn": "66",
+        "finish": "foil",
+        "tcgplayer_id": 707746,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-71-f",
+        "name": "Flame of Anor",
+        "set": "hoc",
+        "cn": "71",
+        "finish": "foil",
+        "tcgplayer_id": 707098,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-54-f",
+        "name": "Flowering of the White Tree",
+        "set": "hoc",
+        "cn": "54",
+        "finish": "foil",
+        "tcgplayer_id": 708200,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-72-f",
+        "name": "Galadriel, Light of Valinor",
+        "set": "hoc",
+        "cn": "72",
+        "finish": "foil",
+        "tcgplayer_id": 709622,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-56-f",
+        "name": "Galadriel's Dismissal",
+        "set": "hoc",
+        "cn": "56",
+        "finish": "foil",
+        "tcgplayer_id": 707076,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-82-f",
+        "name": "Glamdring",
+        "set": "hoc",
+        "cn": "82",
+        "finish": "foil",
+        "tcgplayer_id": 709626,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-73-f",
+        "name": "Gríma, Saruman's Footman",
+        "set": "hoc",
+        "cn": "73",
+        "finish": "foil",
+        "tcgplayer_id": 709623,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-67-f",
+        "name": "Last March of the Ents",
+        "set": "hoc",
+        "cn": "67",
+        "finish": "foil",
+        "tcgplayer_id": 708222,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-74-f",
+        "name": "Lotho, Corrupt Shirriff",
+        "set": "hoc",
+        "cn": "74",
+        "finish": "foil",
+        "tcgplayer_id": 709624,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-88-f",
+        "name": "Minas Morgul, Dark Fortress",
+        "set": "hoc",
+        "cn": "88",
+        "finish": "foil",
+        "tcgplayer_id": 707514,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-89-f",
+        "name": "Minas Tirith",
+        "set": "hoc",
+        "cn": "89",
+        "finish": "foil",
+        "tcgplayer_id": 707734,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-83-f",
+        "name": "Mithril Coat",
+        "set": "hoc",
+        "cn": "83",
+        "finish": "foil",
+        "tcgplayer_id": 708260,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-90-f",
+        "name": "Mount Doom",
+        "set": "hoc",
+        "cn": "90",
+        "finish": "foil",
+        "tcgplayer_id": 707515,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-59-f",
+        "name": "Orcish Bowmasters",
+        "set": "hoc",
+        "cn": "59",
+        "finish": "foil",
+        "tcgplayer_id": 707081,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-85-f",
+        "name": "Palantír of Orthanc",
+        "set": "hoc",
+        "cn": "85",
+        "finish": "foil",
+        "tcgplayer_id": 707444,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-58-f",
+        "name": "Raise the Palisade",
+        "set": "hoc",
+        "cn": "58",
+        "finish": "foil",
+        "tcgplayer_id": 709585,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-86-f",
+        "name": "Relic of Sauron",
+        "set": "hoc",
+        "cn": "86",
+        "finish": "foil",
+        "tcgplayer_id": 708262,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-57-f",
+        "name": "Reprieve",
+        "set": "hoc",
+        "cn": "57",
+        "finish": "foil",
+        "tcgplayer_id": 707078,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-91-f",
+        "name": "Rivendell",
+        "set": "hoc",
+        "cn": "91",
+        "finish": "foil",
+        "tcgplayer_id": 707107,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-75-f",
+        "name": "Saruman of Many Colors",
+        "set": "hoc",
+        "cn": "75",
+        "finish": "foil",
+        "tcgplayer_id": 707440,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-76-f",
+        "name": "Sauron, the Dark Lord",
+        "set": "hoc",
+        "cn": "76",
+        "finish": "foil",
+        "tcgplayer_id": 693034,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-77-f",
+        "name": "Sauron, the Lidless Eye",
+        "set": "hoc",
+        "cn": "77",
+        "finish": "foil",
+        "tcgplayer_id": 708239,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-87-f",
+        "name": "The Black Gate",
+        "set": "hoc",
+        "cn": "87",
+        "finish": "foil",
+        "tcgplayer_id": 709629,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-55-f",
+        "name": "The Gaffer",
+        "set": "hoc",
+        "cn": "55",
+        "finish": "foil",
+        "tcgplayer_id": 707733,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-84-f",
+        "name": "The One Ring",
+        "set": "hoc",
+        "cn": "84",
+        "finish": "foil",
+        "tcgplayer_id": 693048,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-92-f",
+        "name": "The Shire",
+        "set": "hoc",
+        "cn": "92",
+        "finish": "foil",
+        "tcgplayer_id": 707108,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-78-f",
+        "name": "Tom Bombadil",
+        "set": "hoc",
+        "cn": "78",
+        "finish": "foil",
+        "tcgplayer_id": 693035,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-60-f",
+        "name": "Witch-king of Angmar",
+        "set": "hoc",
+        "cn": "60",
+        "finish": "foil",
+        "tcgplayer_id": 709599,
+        "tcg_set_id": 24691
+      },
+      {
+        "id": "hoc-61-f",
+        "name": "Witch-king, Bringer of Ruin",
+        "set": "hoc",
+        "cn": "61",
+        "finish": "foil",
+        "tcgplayer_id": 707494,
+        "tcg_set_id": 24691
+      }
+    ]
   },
   {
     "key": "sealed-boxes",
     "type": "sealed",
     "label": "Sealed Booster Boxes",
     "subtitle": "Collector booster boxes tracked across three marketplaces.",
-    "count": 1,
-    "thumb": "https://cdn.tcgtracking.com/product/541238_1000w.jpg",
-    "route": "#/sealed",
-    "sources": "TCGplayer · Manapool · Card Kingdom"
+    "items": [
+      {
+        "id": "blb-collector",
+        "name": "Bloomburrow Collector Booster Box",
+        "set_code": "BLB",
+        "set_name": "Bloomburrow",
+        "tcg_set_id": 23447,
+        "tcgplayer_product_id": 541238,
+        "tcgplayer_url": "https://www.tcgplayer.com/product/541238/magic-bloomburrow-bloomburrow-collector-booster-display",
+        "manapool_url": "https://manapool.com/sealed/blb/collector-booster-box",
+        "cardkingdom_url": "https://www.cardkingdom.com/mtg/bloomburrow/bloomburrow-collector-booster-box",
+        "image_url": "https://cdn.tcgtracking.com/product/541238_1000w.jpg"
+      }
+    ]
   }
 ]

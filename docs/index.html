@@ -13,8 +13,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
 <!-- Libraries: PapaParse (CSV) + Chart.js (history chart), from cdnjs -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js" integrity="sha384-D/t0ZMqQW31H3az8ktEiNb39wyKnS82iFY52QPACM+IjKW3jDUhyIgh2PApRqJZs" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" integrity="sha384-bs/nf9FbdNouRbMiFcrcZfLXYPKiPaGVGplVbv7dLGECccEXDW+S3zjqSKR5ZEaD" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
 <style>
 :root{
@@ -208,6 +208,90 @@ a.boxprice{transition:border-color .14s,box-shadow .14s}
 a.boxprice:hover{border-color:var(--border-strong);box-shadow:var(--shadow-sm)}
 @media(max-width:620px){ .boxpanel-top{grid-template-columns:1fr} .box-art{max-width:180px;margin:0 auto} }
 
+/* ── Overview showcase (featured card tilts toward the pointer) ───────── */
+.showcase{position:relative;display:grid;grid-template-columns:minmax(240px,340px) 1fr;gap:44px;align-items:center;
+  background:var(--panel);border:1px solid var(--border);border-radius:24px;padding:36px;margin-bottom:22px;box-shadow:var(--shadow);overflow:hidden}
+.showcase::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(55% 90% at 18% 50%,rgba(91,75,255,.11),transparent 70%)}
+.showcase.sealed::before{background:radial-gradient(55% 90% at 18% 50%,rgba(163,71,201,.11),transparent 70%)}
+.tilt-stage{position:relative;perspective:1100px;display:grid;place-items:center;padding:18px 10px}
+.tilt{--rx:0deg;--ry:0deg;--px:50%;--py:50%;position:relative;display:block;width:min(100%,270px);aspect-ratio:63/88;
+  border-radius:4.75% / 3.5%;overflow:hidden;background:var(--panel-2);
+  transform:rotateX(var(--rx)) rotateY(var(--ry));will-change:transform;
+  transition:transform .55s cubic-bezier(.2,.8,.2,1),box-shadow .55s;
+  box-shadow:0 30px 50px -24px rgba(20,20,60,.45),0 8px 16px -8px rgba(20,20,60,.25)}
+.tilt.is-live{transition:transform .09s linear,box-shadow .2s;
+  box-shadow:0 46px 70px -28px rgba(70,50,210,.5),0 14px 24px -10px rgba(20,20,60,.3)}
+.tilt img{display:block;width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-drag:none}
+.tilt-glare,.tilt-shine{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s}
+.tilt-glare{background:radial-gradient(circle at var(--px) var(--py),rgba(255,255,255,.6),rgba(255,255,255,0) 46%);mix-blend-mode:soft-light}
+.tilt-shine{background:linear-gradient(115deg,transparent 22%,rgba(255,90,190,.38) 38%,rgba(90,200,255,.38) 50%,rgba(150,255,170,.32) 62%,transparent 78%);
+  background-size:260% 260%;background-position:var(--px) var(--py);mix-blend-mode:color-dodge}
+.tilt.is-live .tilt-glare{opacity:1}
+.tilt.is-live .tilt-shine{opacity:.6}
+.tilt-box{aspect-ratio:1/1;border-radius:18px;background:#fff}
+.tilt-box img{object-fit:contain;padding:8%}
+.tilt-box.is-live .tilt-shine{opacity:.25}
+.tilt-empty{display:grid;place-items:center;border:2px dashed var(--border-strong);box-shadow:none;color:var(--dim);font-weight:500;text-align:center;padding:20px}
+@keyframes tilt-float{0%,100%{transform:rotateX(2deg) rotateY(-7deg)}50%{transform:rotateX(-2deg) rotateY(7deg)}}
+@media (hover:none){ .tilt:not(.is-live):not(.tilt-empty){animation:tilt-float 7s ease-in-out infinite} }
+@media (prefers-reduced-motion:reduce){ .tilt{animation:none !important;transition:none} }
+.sc-body{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0}
+.sc-body .tracker-head{width:100%;justify-content:flex-start;gap:12px;flex-wrap:wrap}
+.sc-title{font-size:clamp(1.9rem,3.6vw,2.7rem)}
+.sc-title a:hover{color:var(--accent)}
+.sc-feature{margin-top:6px}
+.sc-feature-name{font-weight:600;font-size:1.05rem;letter-spacing:-.01em}
+.sc-feature-price{font-size:1.7rem;font-weight:600;color:var(--accent);letter-spacing:-.02em}
+.sc-stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;width:100%}
+.sc-stat{flex:1 1 130px;background:var(--panel-2);border:1px solid var(--border);border-radius:12px;padding:10px 14px}
+.sc-stat .k{font-size:1.05rem;font-weight:600}
+.showcase .pill-btn{margin-top:10px}
+@media(max-width:720px){
+  .showcase{grid-template-columns:1fr;padding:22px;gap:14px}
+  .tilt{width:min(70%,240px)}
+}
+
+/* ── Forms: quick add, add items, settings ─────────────── */
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:20px;margin-bottom:24px;box-shadow:var(--shadow)}
+.panel textarea{width:100%;min-height:130px;resize:vertical;background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:14px;font-family:"Geist Mono",monospace;font-size:.86rem;line-height:1.6;transition:border-color .15s,box-shadow .15s,background .15s}
+.panel textarea::placeholder,.text-in::placeholder{color:var(--faint)}
+.panel textarea:focus,.text-in:focus{outline:none;background:var(--panel);border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.text-in{flex:1 1 260px;min-width:0;background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:999px;padding:10px 16px;font:inherit;font-size:.92rem;transition:border-color .15s,box-shadow .15s,background .15s}
+.qa-form{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px}
+.qa-form .pill-btn{margin-top:0}
+.pill-btn:disabled{opacity:.45;cursor:default;transform:none;background:var(--text)}
+.seg{display:inline-flex;background:var(--panel-2);border:1px solid var(--border);border-radius:999px;padding:3px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:block;padding:7px 16px;border-radius:999px;font-size:.86rem;font-weight:500;color:var(--dim);cursor:pointer;transition:background .15s,color .15s,box-shadow .15s}
+.seg input:checked + span{background:var(--panel);color:var(--text);box-shadow:var(--shadow-sm),0 0 0 1px var(--border)}
+.seg input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
+.form-msg{min-height:1.2em;margin-top:10px;font-size:.86rem;color:var(--dim)}
+.form-msg.err{color:var(--bad)}
+.form-msg.ok{color:var(--mp)}
+.form-msg:empty{display:none}
+.btn-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.danger-btn{background:#fff6f5;border:1px solid #f5c2bd;color:var(--bad);border-radius:999px;padding:7px 14px;font-size:.8rem;font-weight:500;cursor:pointer}
+.danger-btn:hover{background:var(--bad);border-color:var(--bad);color:#fff}
+.rm-btn{position:absolute;top:10px;right:10px;z-index:4;background:var(--bad);color:#fff;border:none;border-radius:999px;padding:5px 11px;font-size:.72rem;font-weight:600;cursor:pointer;box-shadow:var(--shadow-sm)}
+.rm-btn.static{position:static;flex:none;background:#fff6f5;color:var(--bad);border:1px solid #f5c2bd;box-shadow:none}
+.rm-btn.static:hover{background:var(--bad);color:#fff}
+.manage-bar,.fresh-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:20px;padding:14px 18px}
+.pick-list{margin-top:14px;border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.pick-row{display:flex;align-items:center;gap:12px;padding:9px 12px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.pick-row:last-child{border-bottom:none}
+.pick-thumb{width:34px;aspect-ratio:63/88;border-radius:4px;background:var(--panel-2);flex:none;object-fit:cover}
+.pick-thumb.box{width:44px;aspect-ratio:1/1;object-fit:contain;background:#fff}
+.pick-name{flex:1 1 180px;min-width:0;font-weight:500}
+.pick-name .print{font-family:"Geist Mono",monospace;font-size:.74rem;color:var(--dim);font-weight:400}
+.pick-sel{flex:0 1 330px;min-width:0;max-width:100%;border-radius:10px;box-shadow:none}
+.set-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.set-chips .ghost-btn.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.steps{margin:14px 0 6px 20px;color:var(--dim);font-size:.9rem;line-height:1.7}
+.steps a{color:var(--accent)}
+code{font-family:"Geist Mono",monospace;font-size:.86em;background:var(--panel-2);border:1px solid var(--border);border-radius:6px;padding:1px 5px}
+.tracker-thumb-empty{display:grid;place-items:center;color:var(--faint);font-size:.8rem}
+
 /* ── Misc ──────────────────────────────────────────────── */
 .notice{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:20px 22px;color:var(--dim);box-shadow:var(--shadow-sm)}
 .notice.err{border-color:#f5c2bd;background:#fff6f5;color:var(--bad)}
@@ -240,7 +324,6 @@ footer a{color:var(--accent)}
     <nav class="nav-links">
       <a href="#/overview" data-route="overview">Overview</a>
       <a href="#/trackers" data-route="trackers">Trackers</a>
-      <a href="#/card" data-route="card">Single Card</a>
       <a href="#/buy" data-route="buy">Buy List</a>
     </nav>
   </div>
@@ -249,7 +332,8 @@ footer a{color:var(--accent)}
 <main id="view"><div class="loading">Loading prices…</div></main>
 
 <footer>
-  Magic Gate · HOC foil tracking and buy-list pricing · data from Scryfall, TCGplayer, Manapool &amp; Card Kingdom ·
+  Magic Gate · price trackers and buy-list pricing · data from Scryfall, TCGplayer, Manapool &amp; Card Kingdom ·
+  <a href="#/settings">settings</a> ·
   <a href="https://github.com/dmohseni88/hoc-price-tracker" target="_blank" rel="noopener">source on GitHub</a>
 </footer>
 
@@ -258,19 +342,24 @@ footer a{color:var(--accent)}
 /* ══════════════════════════════════════════════════════════════════════
    CONFIG — edit these if the repo path or marketplace link formats change
    ══════════════════════════════════════════════════════════════════════ */
-const RAW = "https://raw.githubusercontent.com/dmohseni88/hoc-price-tracker/main/";
-const TRACKERS_URL = RAW + "trackers.json";
-const CARDS_URL = RAW + "cards.json";
-const SCRY_URL  = RAW + "price_history.csv";
-const TCG_URL   = RAW + "tcgtracking_price_history.csv";
-const BOXES_URL = RAW + "boxes.json";
-const BOX_HIST_URL = RAW + "box_price_history.csv";
-const IMG = (num, version="normal") =>
-  `https://api.scryfall.com/cards/hoc/${num}?format=image&version=${version}`;
-// Marketplace "link out" URLs. Scryfall uses its exact card page (stored in CSV);
-// TCGplayer + Manapool are name-based searches (CSVs don't store product IDs).
+const REPO = "dmohseni88/hoc-price-tracker";
+const BRANCH = "main";
+const WORKFLOW = "track-prices.yml";
+// Opened from a local server (repo root), the page reads the files beside it instead of GitHub.
+const LOCAL = ["localhost","127.0.0.1"].includes(location.hostname);
+const RAW = LOCAL ? "../" : `https://raw.githubusercontent.com/${REPO}/${BRANCH}/`;
+const GH_API = `https://api.github.com/repos/${REPO}`;
+const TOKEN_KEY = "magicgate.token";
+const TT_OPEN = "https://openapi.tcgtracking.com/v1";
+const CK_SEALED_URL = "https://api.cardkingdom.com/api/sealed_pricelist";
+const scryImg = (set, cn, version="normal") =>
+  `https://api.scryfall.com/cards/${encodeURIComponent(set)}/${encodeURIComponent(cn)}?format=image&version=${version}`;
 const tcgSearch = (name) => `https://www.tcgplayer.com/search/magic/product?q=${encodeURIComponent(name)}&view=grid`;
 const mpSearch  = (name) => `https://manapool.com/search?q=${encodeURIComponent(name)}`;
+const TYPE_INFO = {
+  cards:  {label:"Cards",  one:"card",    many:"cards",    sources:"Scryfall · TCGplayer · Manapool"},
+  sealed: {label:"Sealed", one:"product", many:"products", sources:"TCGplayer · Manapool · Card Kingdom"},
+};
 
 /* ══════════════════════════════════════════════════════════════════════
    HELPERS
@@ -278,7 +367,7 @@ const mpSearch  = (name) => `https://manapool.com/search?q=${encodeURIComponent(
 const $ = (sel, el=document) => el.querySelector(sel);
 const num = (x) => { const n = parseFloat(x); return Number.isFinite(n) ? n : null; };
 const money = (n) => n == null ? "—" : "$" + n.toFixed(2);
-const esc = (s) => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const median = (arr) => {
   const s = arr.filter(x=>x!=null).sort((a,b)=>a-b);
   if(!s.length) return null;
@@ -287,25 +376,8 @@ const median = (arr) => {
 };
 // last non-null value in a {date,v} series
 const latest = (series) => { for(let i=series.length-1;i>=0;i--) if(series[i].v!=null) return series[i].v; return null; };
-
-/* ══════════════════════════════════════════════════════════════════════
-   DATA LOAD + MODEL
-   ══════════════════════════════════════════════════════════════════════ */
-let MODEL = null;   // array of card objects
-let MAXDATE = "";
-
-async function loadData(){
-  const [cardsRes, scryRes, tcgRes] = await Promise.all([
-    fetch(CARDS_URL), fetch(SCRY_URL), fetch(TCG_URL)
-  ]);
-  if(!cardsRes.ok) throw new Error("cards.json "+cardsRes.status);
-  const cards = await cardsRes.json();
-  const scryText = scryRes.ok ? await scryRes.text() : "";
-  const tcgText  = tcgRes.ok  ? await tcgRes.text()  : "";
-  const scryRows = Papa.parse(scryText, {header:true, skipEmptyLines:true}).data;
-  const tcgRows  = Papa.parse(tcgText,  {header:true, skipEmptyLines:true}).data;
-  return buildModel(cards, scryRows, tcgRows);
-}
+const plural = (n, one, many) => `${n} ${n===1?one:many}`;
+const trackerHref = (key, id) => `#/tracker/${encodeURIComponent(key)}${id!=null?"/"+encodeURIComponent(id):""}`;
 
 function groupBy(rows, key){
   const m = {};
@@ -313,70 +385,148 @@ function groupBy(rows, key){
   return m;
 }
 
-function buildModel(cards, scryRows, tcgRows){
-  const scryByNum = groupBy(scryRows, "collector_number");
-  const tcgByNum  = groupBy(tcgRows,  "collector_number");
+/* ══════════════════════════════════════════════════════════════════════
+   GITHUB — the site is static, so edits are saved by committing trackers.json
+   through the GitHub API with a token the owner pastes in once (Settings).
+   The token lives only in this browser's localStorage.
+   ══════════════════════════════════════════════════════════════════════ */
+const ghToken = () => store.get(TOKEN_KEY) || "";
+
+async function gh(path, opts={}){
+  const r = await fetch(GH_API + path, {...opts, headers:{
+    Accept:"application/vnd.github+json", Authorization:`Bearer ${ghToken()}`,
+    "X-GitHub-Api-Version":"2022-11-28", ...(opts.headers||{})}});
+  if(!r.ok){
+    const e = new Error(`GitHub said ${r.status}`); e.status = r.status;
+    try{ const j = await r.json(); if(j.message) e.message = `GitHub said ${r.status}: ${j.message}`; }catch(_){}
+    throw e;
+  }
+  return r.status===204 ? null : (opts.raw ? r.text() : r.json());
+}
+const b64encode = (str) => { let bin=""; new TextEncoder().encode(str).forEach(b=>bin+=String.fromCharCode(b)); return btoa(bin); };
+const b64decode = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g,"")), c=>c.charCodeAt(0)));
+
+// A repo file as text. With a token it comes through the API (always fresh);
+// without one, from the public raw copy (which GitHub caches for a few minutes).
+async function repoText(path){
+  if(ghToken() && !LOCAL){
+    try{
+      return await gh(`/contents/${path}?ref=${BRANCH}`, {raw:true, headers:{Accept:"application/vnd.github.raw+json"}});
+    }catch(e){ if(e.status===404) return null; console.warn("GitHub read failed, using the public copy", e); }
+  }
+  const r = await fetch(RAW + path);
+  return r.ok ? r.text() : null;
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   DATA — trackers.json lists every tracker and its items;
+   history/<tracker key>.csv holds one row per item per day.
+   ══════════════════════════════════════════════════════════════════════ */
+let TRACKERS = null;      // null = not loaded yet
+const MODELS = {};        // tracker key -> promise of {items, maxDate}
+
+async function loadTrackers(){
+  try{ const text = await repoText("trackers.json"); return text ? JSON.parse(text) : []; }
+  catch(e){ console.warn("trackers.json load failed", e); return []; }
+}
+function trackerByKey(key){ return (TRACKERS||[]).find(t=>t.key===key) || null; }
+
+function trackerModel(t){
+  if(!MODELS[t.key]){
+    MODELS[t.key] = repoText(`history/${t.key}.csv`).catch(()=>null).then(text => {
+      const rows = text ? Papa.parse(text, {header:true, skipEmptyLines:true}).data : [];
+      return t.type==="sealed" ? buildBoxModel(t, rows) : buildCardModel(t, rows);
+    });
+  }
+  return MODELS[t.key];
+}
+
+// Read-modify-write trackers.json on GitHub. `mutate` gets the freshest list.
+async function saveTrackers(mutate, message){
+  for(let attempt=0; ; attempt++){
+    const file = await gh(`/contents/trackers.json?ref=${BRANCH}`);
+    const list = JSON.parse(b64decode(file.content));
+    mutate(list);
+    try{
+      await gh(`/contents/trackers.json`, {method:"PUT", body:JSON.stringify({
+        message, branch:BRANCH, sha:file.sha, content:b64encode(JSON.stringify(list, null, 2) + "\n")})});
+      TRACKERS = list;
+      return list;
+    }catch(e){ if(e.status!==409 || attempt) throw e; }   // someone else saved first — retry once
+  }
+}
+
+// Shared shape for anything with several price series: cheapest now, all-time low, 7-day move.
+function priceStats(seriesList, cur, buyKeys){
+  const present = buyKeys.filter(k => cur[k]!=null);
+  const vals = present.map(k=>cur[k]);
+  const buyNow = vals.length ? Math.min(...vals) : null;
+  const marketVal = vals.length ? Math.max(...vals) : null;
+  const cheapest = present.length ? present.reduce((a,b)=>cur[a]<=cur[b]?a:b) : null;
+
+  // "best buy price" series = min across sources per date
+  const dates = [...new Set(seriesList.flat().map(p=>p.date))].sort();
+  const valAt = (s,d)=>{ const h=s.find(p=>p.date===d); return h?h.v:null; };
+  const bestSeries = dates.map(d => {
+    const v = seriesList.map(s=>valAt(s,d)).filter(x=>x!=null);
+    return {date:d, v: v.length?Math.min(...v):null};
+  }).filter(p=>p.v!=null);
+
+  let allTimeLow=null, lowDate=null;
+  for(const p of bestSeries) if(allTimeLow==null || p.v<allTimeLow){ allTimeLow=p.v; lowDate=p.date; }
+  const distPct = (buyNow!=null && allTimeLow>0) ? (buyNow-allTimeLow)/allTimeLow*100 : null;
+  const isNewLow = (buyNow!=null && allTimeLow!=null && bestSeries.length>1 && buyNow <= allTimeLow + 1e-9);
+
+  let drop7=null;
+  if(bestSeries.length){
+    const last = bestSeries[bestSeries.length-1], lastD = new Date(last.date);
+    let past=null;
+    for(let i=bestSeries.length-1;i>=0;i--)
+      if((lastD-new Date(bestSeries[i].date))/86400000 >= 7){ past=bestSeries[i].v; break; }
+    if(past==null && bestSeries.length>1) past=bestSeries[0].v;
+    if(past>0) drop7 = (last.v-past)/past*100;
+  }
+  return {buyNow, marketVal, cheapest, bestSeries, allTimeLow, lowDate, distPct, isNewLow, drop7, present};
+}
+
+function buildCardModel(t, rows){
+  const byItem = groupBy(rows, "item");
   let maxDate = "";
-  const seen = (d) => { if(d && d > maxDate) maxDate = d; };
-
-  const model = cards.map(card => {
-    const n = String(card.collector_number);
-    const sRows = (scryByNum[n]||[]).slice().sort((a,b)=>a.date<b.date?-1:1);
-    const tRows = (tcgByNum[n] ||[]).slice().sort((a,b)=>a.date<b.date?-1:1);
-    sRows.forEach(r=>seen(r.date)); tRows.forEach(r=>seen(r.date));
-
-    const scrySeries = sRows.map(r => ({date:r.date, v:num(r.usd_foil)}));
-    const tcgSeries  = tRows.map(r => ({date:r.date, v:num(r.tcg_foil_low)}));
-    const mpSeries   = tRows.map(r => ({date:r.date, v:num(r.manapool_foil)}));
-    const scryUri = sRows.length ? sRows[sRows.length-1].scryfall_uri : "";
-
-    // per-source current price (latest known value)
+  const items = (t.items||[]).map(it => {
+    const hist = (byItem[it.id]||[]).slice().sort((a,b)=>a.date<b.date?-1:1);
+    hist.forEach(r=>{ if(r.date>maxDate) maxDate=r.date; });
+    const series = (f)=> hist.map(r=>({date:r.date, v:num(r[f])}));
+    const scrySeries=series("scry"), tcgSeries=series("tcg_low"), mpSeries=series("manapool");
     const cur = { scry:latest(scrySeries), tcg:latest(tcgSeries), mp:latest(mpSeries) };
-    const present = ["scry","tcg","mp"].filter(k => cur[k]!=null);
-    const curVals = present.map(k=>cur[k]);
-    const buyNow = curVals.length ? Math.min(...curVals) : null;   // cheapest to buy today
-    const marketVal = curVals.length ? Math.max(...curVals) : null; // headline "worth"
-    const cheapest = present.length ? present.reduce((a,b)=>cur[a]<=cur[b]?a:b) : null;
-    const spreadPct = (present.length===3 && buyNow>0) ? (marketVal-buyNow)/buyNow*100 : null;
-
-    // "best buy price" series = min across sources per date (for low tracking + sparkline)
-    const dates = [...new Set([...scrySeries, ...tcgSeries, ...mpSeries].map(p=>p.date))].sort();
-    const valAt = (series,d)=>{ const hit=series.find(p=>p.date===d); return hit?hit.v:null; };
-    const bestSeries = dates.map(d => {
-      const vals = [valAt(scrySeries,d),valAt(tcgSeries,d),valAt(mpSeries,d)].filter(v=>v!=null);
-      return {date:d, v: vals.length?Math.min(...vals):null};
-    }).filter(p=>p.v!=null);
-
-    // all-time low + distance
-    let allTimeLow=null, lowDate=null;
-    for(const p of bestSeries) if(allTimeLow==null || p.v<allTimeLow){ allTimeLow=p.v; lowDate=p.date; }
-    const distPct = (buyNow!=null && allTimeLow!=null && allTimeLow>0) ? (buyNow-allTimeLow)/allTimeLow*100 : null;
-    const isNewLow = (buyNow!=null && allTimeLow!=null && buyNow <= allTimeLow + 1e-9);
-
-    // 7-day drop of the best-buy series
-    let drop7=null;
-    if(bestSeries.length){
-      const todayV = bestSeries[bestSeries.length-1].v;
-      const todayD = new Date(bestSeries[bestSeries.length-1].date);
-      let past=null;
-      for(let i=bestSeries.length-1;i>=0;i--){
-        const d=new Date(bestSeries[i].date);
-        if((todayD-d)/86400000 >= 7){ past=bestSeries[i].v; break; }
-      }
-      if(past==null && bestSeries.length>1) past=bestSeries[0].v;
-      if(past!=null && past>0) drop7 = (todayV-past)/past*100;
-    }
-
-    return {
-      num:n, name:card.name, img:IMG(n), imgLarge:IMG(n,"large"),
-      cur, buyNow, marketVal, cheapest, spreadPct,
-      scrySeries, tcgSeries, mpSeries, bestSeries,
-      allTimeLow, lowDate, distPct, isNewLow, drop7,
-      links:{ scry:scryUri||("https://scryfall.com/card/hoc/"+n), tcg:tcgSearch(card.name), mp:mpSearch(card.name) }
-    };
+    const st = priceStats([scrySeries,tcgSeries,mpSeries], cur, ["scry","tcg","mp"]);
+    const spreadPct = (st.present.length===3 && st.buyNow>0) ? (st.marketVal-st.buyNow)/st.buyNow*100 : null;
+    return { ...it, ...st, cur, spreadPct, scrySeries, tcgSeries, mpSeries, hasHistory:hist.length>0,
+      img:scryImg(it.set,it.cn), imgLarge:scryImg(it.set,it.cn,"large"), imgArt:scryImg(it.set,it.cn,"art_crop"),
+      links:{ scry:`https://scryfall.com/card/${encodeURIComponent(it.set)}/${encodeURIComponent(it.cn)}`,
+              tcg: it.tcgplayer_id ? `https://www.tcgplayer.com/product/${it.tcgplayer_id}` : tcgSearch(it.name),
+              mp: mpSearch(it.name) } };
   });
-  MAXDATE = maxDate;
-  return model;
+  return {items, maxDate};
+}
+
+function buildBoxModel(t, rows){
+  const byItem = groupBy(rows, "item");
+  let maxDate = "";
+  const items = (t.items||[]).map(it => {
+    const hist = (byItem[it.id]||[]).slice().sort((a,b)=>a.date<b.date?-1:1);
+    hist.forEach(r=>{ if(r.date>maxDate) maxDate=r.date; });
+    const series = (f)=> hist.map(r=>({date:r.date, v:num(r[f])}));
+    const tcgLow=series("tcg_low"), tcgMarket=series("tcg_market");
+    const mpLow=series("manapool_low"), mpMarket=series("manapool_market"), ck=series("cardkingdom");
+    const cur = { tcg_low:latest(tcgLow), tcg_market:latest(tcgMarket), mp_low:latest(mpLow),
+      mp_market:latest(mpMarket), ck:latest(ck),
+      mp_qty: hist.length ? num(hist[hist.length-1].manapool_qty) : null };
+    const st = priceStats([tcgLow,mpLow,ck], cur, ["tcg_low","mp_low","ck"]);   // places to BUY a box now
+    return { ...it, ...st, cur, tcgLow,tcgMarket,mpLow,mpMarket,ck, hasHistory:hist.length>0,
+      img:it.image_url, imgLarge:it.image_url,
+      links:{ tcg:it.tcgplayer_url || tcgSearch(it.name), mp:it.manapool_url || mpSearch(it.name), ck:it.cardkingdom_url } };
+  });
+  return {items, maxDate};
 }
 
 /* ══════════════════════════════════════════════════════════════════════
@@ -410,66 +560,154 @@ function destroyChart(){
 
 function priceLink(card, key){
   const cls = {scry:"src-scry",tcg:"src-tcg",mp:"src-mp"}[key];
-  const url = card.links[key];
-  const val = money(card.cur[key]);
   const bold = card.cheapest===key ? " cheapest" : "";
-  return `<a class="mono ${cls}${bold}" href="${esc(url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${val}</a>`;
+  return `<a class="mono ${cls}${bold}" href="${esc(card.links[key])}" target="_blank" rel="noopener">${money(card.cur[key])}</a>`;
 }
 
-/* ---- Overview ---- */
-function renderOverview(){
-  destroyChart();
-  const priced = MODEL.filter(c=>c.marketVal!=null);
-  const top = priced.reduce((a,b)=>a.marketVal>=b.marketVal?a:b, priced[0]);
-  const med = median(MODEL.map(c=>c.cur.scry));
-  const spreads = MODEL.filter(c=>c.spreadPct!=null).sort((a,b)=>b.spreadPct-a.spreadPct).slice(0,5);
+/* ---- Overview: every tracker as a showcase with a featured, tiltable card ---- */
+// The item a tracker shows off: its most valuable one (or simply its first, before any prices exist).
+function featuredItem(model){
+  const priced = model.items.filter(c=>c.marketVal!=null);
+  return priced.length ? priced.reduce((a,b)=>a.marketVal>=b.marketVal?a:b) : (model.items[0] || null);
+}
 
-  const spreadRows = spreads.map(c=>`
-    <tr>
-      <td><a href="#/card/${c.num}" class="cname">${esc(c.name)}</a></td>
-      <td class="num">${priceLink(c,"scry")}</td>
-      <td class="num">${priceLink(c,"tcg")}</td>
-      <td class="num">${priceLink(c,"mp")}</td>
-      <td class="num mono" style="color:var(--accent)">${c.spreadPct.toFixed(0)}%</td>
-    </tr>`).join("");
+function showcaseHTML(t, model){
+  const info = TYPE_INFO[t.type] || TYPE_INFO.cards;
+  const top = featuredItem(model);
+  const priced = model.items.filter(c=>c.buyNow!=null);
+  const nearLow = priced.filter(c=>c.isNewLow || (c.distPct!=null && c.distPct<=5)).length;
+  const total = priced.reduce((s,c)=>s+c.buyNow, 0);
+  const stat = (k,l) => `<div class="sc-stat"><div class="k mono">${k}</div><div class="eyebrow">${l}</div></div>`;
+  const art = top
+    ? `<a class="tilt ${t.type==="sealed"?"tilt-box":""}" href="${t.type==="sealed"?trackerHref(t.key):trackerHref(t.key, top.id)}" aria-label="${esc(top.name)}">
+         <img src="${esc(top.imgLarge)}" alt="${esc(top.name)}" loading="lazy" draggable="false">
+         <span class="tilt-shine"></span><span class="tilt-glare"></span>
+       </a>`
+    : `<a class="tilt tilt-empty" href="${trackerHref(t.key)}"><span>Add your first ${info.one}</span></a>`;
+  return `<section class="showcase ${t.type==="sealed"?"sealed":""}">
+    <div class="tilt-stage">${art}</div>
+    <div class="sc-body">
+      <div class="tracker-head"><span class="badge ${t.type==="sealed"?"t-sealed":"t-cards"}">${info.label}</span>
+        <span class="eyebrow">${plural(model.items.length, info.one, info.many)}${model.maxDate?` · updated ${esc(model.maxDate)}`:""}</span></div>
+      <h2 class="display sc-title"><a href="${trackerHref(t.key)}">${esc(t.label)}</a></h2>
+      ${t.subtitle?`<p class="tracker-sub">${esc(t.subtitle)}</p>`:""}
+      ${top ? `<div class="sc-feature">
+          <div class="eyebrow">${top.marketVal!=null?"Most valuable":"Featured"}</div>
+          <div class="sc-feature-name">${esc(top.name)}</div>
+          <div class="sc-feature-price mono">${money(t.type==="sealed"?top.buyNow:top.marketVal)}</div>
+        </div>` : ""}
+      ${priced.length ? `<div class="sc-stats">
+          ${stat(money(total), "Total to buy all")}
+          ${priced.length>1 ? stat(money(median(priced.map(c=>c.buyNow))), "Median price") : ""}
+          ${stat(nearLow, "At or near low")}
+        </div>` : (model.items.length ? `<p class="tracker-sub">Prices start with the next daily run.</p>` : "")}
+      <a class="pill-btn" href="${trackerHref(t.key)}">Open tracker</a>
+    </div>
+  </section>`;
+}
 
-  view().innerHTML = `
-    <div class="updated" style="margin-bottom:26px">Prices updated ${esc(MAXDATE||"—")}</div>
-    <section class="hero">
-      <img class="hero-art" src="${top.imgLarge}" alt="${esc(top.name)}" loading="eager">
-      <div>
-        <div class="eyebrow">HOC foils · most valuable</div>
-        <h1 class="display">${esc(top.name)}</h1>
-        <div class="price mono">${money(top.marketVal)}</div>
-        <div class="sub">Its highest price across Scryfall, TCGplayer and Manapool today.
-          Every tracked card is charted daily, so you can see when one hits its lowest.</div>
-        <a class="pill-btn" href="#/cards">Browse all cards</a>
+function quickAddHTML(){
+  return `<section class="panel quick-add" id="quickAdd">
+    <div class="section-title" style="margin-bottom:6px"><h2>Quick add a tracker</h2>
+      <span class="eyebrow">name it · pick a type · add things to it</span></div>
+    <form class="qa-form" id="newTrackerForm">
+      <input class="text-in" id="ntName" maxlength="60" placeholder="e.g. Commander staples, Modern deck, Booster boxes" autocomplete="off">
+      <div class="seg" role="radiogroup" aria-label="Tracker type">
+        <label><input type="radio" name="ntType" value="cards" checked><span>Cards</span></label>
+        <label><input type="radio" name="ntType" value="sealed"><span>Sealed</span></label>
       </div>
-    </section>
-
-    <section class="statrow">
-      <div class="stat"><div class="k mono">${money(top.marketVal)}</div><div class="l eyebrow">Top price</div></div>
-      <div class="stat"><div class="k mono">${MODEL.length}</div><div class="l eyebrow">Cards tracked</div></div>
-      <div class="stat"><div class="k mono">${money(med)}</div><div class="l eyebrow">Median foil (Scryfall)</div></div>
-    </section>
-
-    <p class="blurb">These 40 foils from The Hobbit: Eternal-Legal are priced every day.
-      Want something else? Paste it into the <a href="#/buy" style="color:var(--accent);font-weight:500">Buy List</a>.</p>
-
-    <div class="section-title"><h2>Widest spreads</h2><span class="eyebrow">where the sites disagree most</span></div>
-    <table class="spread-table">
-      <thead><tr>
-        <th>Card</th>
-        <th class="num src-scry">Scryfall</th>
-        <th class="num src-tcg">TCGplayer</th>
-        <th class="num src-mp">Manapool</th>
-        <th class="num">Spread</th>
-      </tr></thead>
-      <tbody>${spreadRows || `<tr><td colspan="5" style="color:var(--dim)">Not enough data yet.</td></tr>`}</tbody>
-    </table>`;
+      <button class="pill-btn" type="submit">Create tracker</button>
+    </form>
+    <div class="form-msg" id="ntMsg"></div>
+  </section>`;
 }
 
-/* ---- Grid ---- */
+async function renderOverview(seq){
+  destroyChart();
+  if(TRACKERS === null){ view().innerHTML = `<div class="loading">Loading trackers…</div>`; return; }
+  view().innerHTML = `
+    <div class="grid-controls">
+      <div><div class="eyebrow">Overview</div><h1 class="display" style="font-size:2rem;margin-top:2px">Active trackers</h1></div>
+      <a class="ghost-btn" href="#quickAdd" data-act="scroll-quick">+ New tracker</a>
+    </div>
+    <div id="showcases">${TRACKERS.length ? `<div class="loading">Loading prices…</div>`
+      : `<div class="notice">No trackers yet. Create your first one below.</div>`}</div>
+    ${quickAddHTML()}`;
+  bindNewTrackerForm();
+  if(!TRACKERS.length) return;
+  const models = await Promise.all(TRACKERS.map(t => trackerModel(t).catch(()=>({items:[],maxDate:""}))));
+  if(seq !== routeSeq || !$("#showcases")) return;
+  $("#showcases").innerHTML = TRACKERS.map((t,i)=>showcaseHTML(t, models[i])).join("");
+  bindTilt();
+}
+
+// Featured cards lean toward the pointer, with a moving glare and foil sheen.
+function bindTilt(){
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.querySelectorAll(".tilt-stage").forEach(stage => {
+    const card = $(".tilt", stage);
+    if(!card || calm) return;
+    const set = (rx, ry, px, py, on) => {
+      card.style.setProperty("--rx", rx.toFixed(2)+"deg");
+      card.style.setProperty("--ry", ry.toFixed(2)+"deg");
+      card.style.setProperty("--px", px.toFixed(1)+"%");
+      card.style.setProperty("--py", py.toFixed(1)+"%");
+      card.classList.toggle("is-live", on);
+    };
+    stage.addEventListener("pointermove", e => {
+      const r = card.getBoundingClientRect();
+      const x = Math.min(1, Math.max(0, (e.clientX-r.left)/r.width));
+      const y = Math.min(1, Math.max(0, (e.clientY-r.top)/r.height));
+      set((0.5-y)*26, (x-0.5)*30, x*100, y*100, true);
+    });
+    stage.addEventListener("pointerleave", () => set(0, 0, 50, 50, false));
+  });
+}
+
+/* ---- Tracker index ---- */
+function trackerThumb(t){
+  if(t.thumb) return t.thumb;
+  const first = (t.items||[])[0];
+  if(!first) return "";
+  return t.type==="sealed" ? (first.image_url||"") : scryImg(first.set, first.cn, "art_crop");
+}
+
+function trackerTileHTML(t){
+  const info = TYPE_INFO[t.type] || TYPE_INFO.cards;
+  const thumb = trackerThumb(t);
+  return `<a class="tracker-tile ${t.type==="sealed"?"sealed":""}" href="${trackerHref(t.key)}">
+    ${thumb?`<img class="tracker-thumb" src="${esc(thumb)}" alt="" loading="lazy">`:`<div class="tracker-thumb tracker-thumb-empty">Empty</div>`}
+    <div class="tracker-body">
+      <div class="tracker-head">
+        <span class="badge ${t.type==="sealed"?"t-sealed":"t-cards"}">${info.label}</span>
+        <span class="eyebrow">${plural((t.items||[]).length, info.one, info.many)}</span>
+      </div>
+      <div class="tracker-label">${esc(t.label)}</div>
+      <p class="tracker-sub">${esc(t.subtitle||"")}</p>
+      <div class="tracker-foot">
+        <span class="eyebrow">${info.sources}</span>
+        <span class="arrow">Open →</span>
+      </div>
+    </div>
+  </a>`;
+}
+
+function renderTrackers(){
+  destroyChart();
+  if(TRACKERS === null){ view().innerHTML = `<div class="loading">Loading trackers…</div>`; return; }
+  view().innerHTML = `
+    <div class="grid-controls">
+      <div><div class="eyebrow">Price trackers</div><h2 class="display" style="font-size:1.7rem;margin-top:2px">Your trackers</h2></div>
+    </div>
+    ${TRACKERS.length
+      ? `<div class="trackers-grid">${TRACKERS.map(trackerTileHTML).join("")}</div>`
+      : `<div class="notice">No trackers yet. Create your first one below.</div>`}
+    <div style="height:28px"></div>
+    ${quickAddHTML()}`;
+  bindNewTrackerForm();
+}
+
+/* ---- Cards tracker: grid ---- */
 const SORTS = {
   low:   {label:"Closest to low",  fn:(a,b)=>(a.distPct??1e9)-(b.distPct??1e9)},
   drop:  {label:"Biggest 7d drop", fn:(a,b)=>(a.drop7??1e9)-(b.drop7??1e9)},
@@ -477,21 +715,25 @@ const SORTS = {
   name:  {label:"Name (A–Z)",      fn:(a,b)=>a.name.localeCompare(b.name)},
 };
 let currentSort = "low";
-let currentTracker = null;   // the cards tracker being viewed (for heading + back link)
+let manageMode = false;     // shows Remove buttons + Delete tracker
+let addOpen = false;        // the add-items panel is showing
 
-function tileHTML(c){
+function tileHTML(t, c){
   const badges = [];
-  if(c.isNewLow) badges.push(`<span class="badge low">New low</span>`);
+  if(!c.hasHistory) badges.push(`<span class="badge">New</span>`);
+  else if(c.isNewLow) badges.push(`<span class="badge low">New low</span>`);
   else if(c.distPct!=null && c.distPct<=5) badges.push(`<span class="badge low">Near low</span>`);
   if(c.drop7!=null && c.drop7<=-3) badges.push(`<span class="badge">▼ ${Math.abs(c.drop7).toFixed(0)}%</span>`);
+  if(c.finish && c.finish!=="nonfoil") badges.push(`<span class="badge">Foil</span>`);
 
   const row = (key,label)=>`<div class="row"><span class="lbl ${{scry:'src-scry',tcg:'src-tcg',mp:'src-mp'}[key]}">${label}</span>${priceLink(c,key)}</div>`;
-  const dist = c.distPct==null ? "" :
+  const dist = c.distPct==null ? `<span></span>` :
     `<span class="mono" style="color:${c.distPct<=5?'var(--accent)':'var(--dim)'};font-size:.72rem">+${c.distPct.toFixed(0)}% vs low</span>`;
 
-  return `<article class="tile" onclick="location.hash='#/card/${c.num}'">
-    <img src="${c.img}" alt="${esc(c.name)}" loading="lazy">
+  return `<article class="tile" data-href="${trackerHref(t.key, c.id)}">
+    <img src="${esc(c.img)}" alt="${esc(c.name)}" loading="lazy">
     <div class="tile-badges">${badges.join("")}</div>
+    ${manageMode?`<button class="rm-btn" data-act="remove-item" data-id="${esc(c.id)}" title="Stop tracking">Remove</button>`:""}
     <div class="overlay">
       <div class="tile-name">${esc(c.name)}</div>
       <div class="tile-prices">
@@ -502,41 +744,61 @@ function tileHTML(c){
   </article>`;
 }
 
-function renderGrid(tracker){
-  destroyChart();
-  if(tracker !== undefined) currentTracker = tracker || null;
-  const t = currentTracker;
-  const cards = MODEL.slice().sort(SORTS[currentSort].fn);
-  const opts = Object.entries(SORTS).map(([k,v])=>
-    `<option value="${k}"${k===currentSort?" selected":""}>${v.label}</option>`).join("");
-  view().innerHTML = `
+// Header shared by both tracker types: title, add / manage buttons, and the notices under them.
+function trackerHeaderHTML(t, model){
+  const info = TYPE_INFO[t.type] || TYPE_INFO.cards;
+  const fresh = model.items.filter(c=>!c.hasHistory).length;
+  return `
     <a class="back-link" href="#/trackers">← All trackers</a>
     <div class="grid-controls">
-      <div><div class="eyebrow">${esc((t&&t.sources)||"All cards")}</div>
-        <h2 class="display" style="font-size:1.7rem;margin-top:2px">${esc((t&&t.label)||"HOC foils")}</h2></div>
-      <label class="eyebrow" style="display:flex;align-items:center;gap:10px">Sort by
-        <select class="sortsel" id="sortsel">${opts}</select>
-      </label>
+      <div><div class="eyebrow">${info.sources}${model.maxDate?` · updated ${esc(model.maxDate)}`:""}</div>
+        <h2 class="display" style="font-size:1.7rem;margin-top:2px">${esc(t.label)}</h2>
+        ${t.subtitle?`<p class="tracker-sub" style="margin-top:4px">${esc(t.subtitle)}</p>`:""}</div>
+      <div class="btn-row">
+        ${t.type!=="sealed" && model.items.length>1 ? `<select class="sortsel" id="sortsel" aria-label="Sort by">${
+          Object.entries(SORTS).map(([k,v])=>`<option value="${k}"${k===currentSort?" selected":""}>${v.label}</option>`).join("")}</select>` : ""}
+        <button class="ghost-btn" data-act="toggle-manage">${manageMode?"Done":"Manage"}</button>
+        <button class="pill-btn" style="margin-top:0" data-act="toggle-add">${addOpen?"Close":`+ Add ${info.many}`}</button>
+      </div>
     </div>
-    <div class="grid">${cards.map(tileHTML).join("")}</div>`;
-  $("#sortsel").addEventListener("change", e=>{ currentSort=e.target.value; renderGrid(); });
+    ${manageMode ? `<div class="notice manage-bar">
+        <span>Use <b>Remove</b> on anything you want to stop tracking. Its past prices stay in the history file.</span>
+        <button class="danger-btn" data-act="delete-tracker">Delete this tracker</button></div>` : ""}
+    <div id="addPanel">${addOpen ? (t.type==="sealed" ? addSealedHTML() : addCardsHTML()) : ""}</div>
+    ${fresh ? `<div class="notice fresh-bar"><span>${plural(fresh, info.one+" has", info.many+" have")} no prices yet.
+        They'll be priced on the next daily run.</span>
+        <button class="ghost-btn" data-act="run-now">Fetch prices now</button></div>` : ""}
+    <div class="form-msg" id="trackerMsg"></div>`;
 }
 
-/* ---- Detail ---- */
-function renderCardPicker(){
+function renderGrid(t, model){
   destroyChart();
-  const opts = MODEL.slice().sort((a,b)=>a.name.localeCompare(b.name))
-    .map(c=>`<a href="#/card/${c.num}">
-      <span class="cname">${esc(c.name)}</span>
-      <span class="mono" style="color:var(--accent)">${money(c.buyNow)}</span></a>`).join("");
-  view().innerHTML = `<div class="section-title"><h2>Choose a card</h2></div>
-    <div class="notice picker" style="padding:0;overflow:hidden">${opts}</div>`;
+  const cards = model.items.slice().sort(SORTS[currentSort].fn);
+  const spreads = model.items.filter(c=>c.spreadPct!=null).sort((a,b)=>b.spreadPct-a.spreadPct).slice(0,5);
+  view().innerHTML = `
+    ${trackerHeaderHTML(t, model)}
+    ${cards.length ? `<div class="grid">${cards.map(c=>tileHTML(t,c)).join("")}</div>`
+      : `<div class="notice">Nothing here yet. Use <b>+ Add cards</b> to start tracking.</div>`}
+    ${spreads.length ? `
+      <div class="section-title" style="margin-top:44px"><h2>Widest spreads</h2><span class="eyebrow">where the sites disagree most</span></div>
+      <div class="table-scroll"><table class="spread-table">
+        <thead><tr><th>Card</th><th class="num src-scry">Scryfall</th><th class="num src-tcg">TCGplayer</th>
+          <th class="num src-mp">Manapool</th><th class="num">Spread</th></tr></thead>
+        <tbody>${spreads.map(c=>`<tr>
+          <td><a href="${trackerHref(t.key,c.id)}" class="cname">${esc(c.name)}</a></td>
+          <td class="num">${priceLink(c,"scry")}</td><td class="num">${priceLink(c,"tcg")}</td><td class="num">${priceLink(c,"mp")}</td>
+          <td class="num mono" style="color:var(--accent)">${c.spreadPct.toFixed(0)}%</td></tr>`).join("")}</tbody>
+      </table></div>` : ""}`;
+  const sel = $("#sortsel");
+  if(sel) sel.addEventListener("change", e=>{ currentSort=e.target.value; renderGrid(t, model); });
+  bindAddPanel(t);
 }
 
-function renderDetail(numStr){
+/* ---- Cards tracker: one card ---- */
+function renderDetail(t, model, id){
   destroyChart();
-  const c = MODEL.find(x=>x.num===String(numStr));
-  if(!c){ renderCardPicker(); return; }
+  const c = model.items.find(x=>x.id===id);
+  if(!c){ renderGrid(t, model); return; }
 
   const cell = (key,label)=>`<div class="cell">
       <a href="${esc(c.links[key])}" target="_blank" rel="noopener">
@@ -544,62 +806,126 @@ function renderDetail(numStr){
         <div class="n eyebrow">${label}</div>
       </a></div>`;
 
-  const lowTxt = c.allTimeLow==null ? "" :
+  const lowTxt = c.allTimeLow==null ? `<div class="lowline">No prices yet — they start with the next daily run.</div>` :
     `<div class="lowline">All-time low <b>${money(c.allTimeLow)}</b> on ${esc(c.lowDate)} ·
       ${c.isNewLow ? `<span style="color:var(--accent)">at its lowest right now</span>`
         : `currently <b>+${(c.distPct??0).toFixed(0)}%</b> above that`}</div>`;
 
   view().innerHTML = `
-    <a class="back-link" href="#/cards">← Back to all cards</a>
+    <a class="back-link" href="${trackerHref(t.key)}">← Back to ${esc(t.label)}</a>
     <div class="detail">
-      <img class="detail-art" src="${c.imgLarge}" alt="${esc(c.name)}">
+      <img class="detail-art" src="${esc(c.imgLarge)}" alt="${esc(c.name)}">
       <h1 class="display">${esc(c.name)}</h1>
-      <div class="sub">Collector #${c.num} · The Hobbit: Eternal-Legal</div>
+      <div class="sub">${esc(String(c.set).toUpperCase())} #${esc(c.cn)} · ${c.finish==="nonfoil"?"Non-foil":"Foil"}</div>
       <div class="detail-stats">${cell("scry","Scryfall")}${cell("tcg","TCGplayer")}${cell("mp","Manapool")}</div>
       ${lowTxt}
-      <div class="chart-panel">
-        <div class="eyebrow" style="text-align:left;margin-bottom:10px">Foil price history</div>
+      ${c.bestSeries.length ? `<div class="chart-panel">
+        <div class="eyebrow" style="text-align:left;margin-bottom:10px">Price history</div>
         <div class="chart-wrap"><canvas id="hchart"></canvas></div>
-      </div>
+      </div>` : ""}
     </div>`;
+  if(c.bestSeries.length) drawChart(c);
+}
 
-  drawChart(c);
+const CHART_OPTS = () => ({
+  responsive:true, maintainAspectRatio:false, interaction:{mode:"index",intersect:false},
+  plugins:{
+    legend:{ labels:{ color:"#6b6b7d", font:{family:"'Geist Mono'",size:11}, usePointStyle:true, boxWidth:8 } },
+    tooltip:{ callbacks:{ label:(ctx)=> ctx.parsed.y==null?null:` ${ctx.dataset.label}: $${ctx.parsed.y.toFixed(2)}` } }
+  },
+  scales:{
+    x:{ grid:{color:"rgba(20,20,40,0.06)"}, ticks:{color:"#6b6b7d", font:{family:"'Geist Mono'",size:10}, maxRotation:0, autoSkipPadding:16} },
+    y:{ grid:{color:"rgba(20,20,40,0.06)"}, ticks:{color:"#6b6b7d", font:{family:"'Geist Mono'",size:10}, callback:v=>"$"+v} }
+  }
+});
+
+// One line per source, plus an accent marker on the single lowest datapoint.
+function lineChart(el, sources, lowDate, allTimeLow){
+  const labels = [...new Set(sources.flatMap(s=>s.series).map(p=>p.date))].sort();
+  const align = (series)=> labels.map(d=>{ const h=series.find(p=>p.date===d); return h?h.v:null; });
+  const lowMarker = labels.map(()=>null);
+  if(lowDate){ const idx=labels.indexOf(lowDate); if(idx>=0) lowMarker[idx]=allTimeLow; }
+  return new Chart(el, { type:"line", options:CHART_OPTS(), data:{ labels, datasets:[
+    ...sources.map(s=>({ label:s.label, data:align(s.series), borderColor:s.color, backgroundColor:s.color,
+      borderWidth:2, pointRadius:2.5, pointHoverRadius:5, tension:.25, spanGaps:true })),
+    { label:"All-time low", data:lowMarker, borderColor:"#5b4bff", backgroundColor:"#5b4bff",
+      pointRadius:7, pointHoverRadius:8, showLine:false, pointStyle:"circle" }
+  ]}});
 }
 
 function drawChart(c){
-  const labels = [...new Set([...c.scrySeries,...c.tcgSeries,...c.mpSeries].map(p=>p.date))].sort();
-  const align = (series)=> labels.map(d=>{ const h=series.find(p=>p.date===d); return h?h.v:null; });
-
-  // accent marker at the single lowest datapoint across all sources
-  const lowMarker = labels.map(()=>null);
-  if(c.lowDate){ const idx=labels.indexOf(c.lowDate); if(idx>=0) lowMarker[idx]=c.allTimeLow; }
-
-  const mk = (label,data,color)=>({
-    label, data, borderColor:color, backgroundColor:color,
-    borderWidth:2, pointRadius:2.5, pointHoverRadius:5, tension:.25, spanGaps:true
-  });
   destroyChart();
-  chart = new Chart($("#hchart"), {
-    type:"line",
-    data:{ labels, datasets:[
-      mk("Scryfall",  align(c.scrySeries), "#5f6f86"),
-      mk("TCGplayer", align(c.tcgSeries),  "#d93a5b"),
-      mk("Manapool",  align(c.mpSeries),   "#1f9a5c"),
-      { label:"All-time low", data:lowMarker, borderColor:"#5b4bff", backgroundColor:"#5b4bff",
-        pointRadius:7, pointHoverRadius:8, showLine:false, pointStyle:"circle" }
-    ]},
-    options:{
-      responsive:true, maintainAspectRatio:false, interaction:{mode:"index",intersect:false},
-      plugins:{
-        legend:{ labels:{ color:"#6b6b7d", font:{family:"'Geist Mono'",size:11}, usePointStyle:true, boxWidth:8 } },
-        tooltip:{ callbacks:{ label:(ctx)=> ctx.parsed.y==null?null:` ${ctx.dataset.label}: $${ctx.parsed.y.toFixed(2)}` } }
-      },
-      scales:{
-        x:{ grid:{color:"rgba(20,20,40,0.06)"}, ticks:{color:"#6b6b7d", font:{family:"'Geist Mono'",size:10}, maxRotation:0, autoSkipPadding:16} },
-        y:{ grid:{color:"rgba(20,20,40,0.06)"}, ticks:{color:"#6b6b7d", font:{family:"'Geist Mono'",size:10}, callback:v=>"$"+v} }
-      }
-    }
+  chart = lineChart($("#hchart"), [
+    {label:"Scryfall",  series:c.scrySeries, color:"#5f6f86"},
+    {label:"TCGplayer", series:c.tcgSeries,  color:"#d93a5b"},
+    {label:"Manapool",  series:c.mpSeries,   color:"#1f9a5c"},
+  ], c.lowDate, c.allTimeLow);
+}
+
+/* ---- Sealed tracker ---- */
+const BOX_SRC_LABEL = {tcg_low:"TCGplayer", mp_low:"Manapool", ck:"Card Kingdom"};
+
+function boxPanelHTML(b){
+  const cell = (key, label, link) => {
+    const cls = {tcg_low:"src-tcg",tcg_market:"src-tcg",mp_low:"src-mp",mp_market:"src-mp",ck:"src-ck"}[key];
+    const v = money(b.cur[key]);
+    const inner = (b.cheapest===key)
+      ? `<span class="v mono"><span class="cheapest">${v}</span></span>`
+      : `<span class="v mono ${cls}">${v}</span>`;
+    return link
+      ? `<a class="boxprice" href="${esc(link)}" target="_blank" rel="noopener"><span class="eyebrow">${label}</span>${inner}</a>`
+      : `<div class="boxprice"><span class="eyebrow">${label}</span>${inner}</div>`;
+  };
+  const hist = b.bestSeries.length >= 2;
+  const where = b.cheapest ? ` at ${BOX_SRC_LABEL[b.cheapest]}` : "";
+  const low = b.buyNow==null
+    ? `<div class="lowline" style="margin:18px 0 0">No prices yet — they start with the next daily run.</div>`
+    : `<div class="lowline" style="margin:18px 0 0">` + (!hist
+      ? `Cheapest now <b>${money(b.buyNow)}</b>${where} — a price history builds as the tracker runs daily.`
+      : `Cheapest now <b>${money(b.buyNow)}</b>${where} · all-time low <b>${money(b.allTimeLow)}</b> (${esc(b.lowDate)}) · ` +
+        (b.isNewLow ? `<span style="color:var(--accent)">at its lowest right now</span>` : `<b>+${(b.distPct??0).toFixed(0)}%</b> above`)
+    ) + `</div>`;
+
+  return `<section class="boxpanel">
+    <div class="boxpanel-top">
+      <img class="box-art" src="${esc(b.img||"")}" alt="${esc(b.name)}" loading="lazy">
+      <div class="boxpanel-info">
+        <div class="tracker-head"><div class="eyebrow">${esc(b.set_name||b.set_code||"Sealed")}</div>
+          ${manageMode?`<button class="rm-btn static" data-act="remove-item" data-id="${esc(b.id)}">Remove</button>`:""}</div>
+        <h2 class="display" style="font-size:1.5rem;margin:3px 0 16px">${esc(b.name)}</h2>
+        <div class="boxprices">
+          ${cell("tcg_low","TCG low",b.links.tcg)}
+          ${cell("tcg_market","TCG market",b.links.tcg)}
+          ${cell("mp_low","Manapool low",b.links.mp)}
+          ${cell("mp_market","Manapool market",b.links.mp)}
+          ${cell("ck","Card Kingdom",b.links.ck)}
+          ${b.cur.mp_qty!=null?`<div class="boxprice"><span class="eyebrow">MP stock</span><span class="v mono">${b.cur.mp_qty}</span></div>`:""}
+        </div>
+        ${low}
+      </div>
+    </div>
+    ${hist ? `<div class="chart-panel" style="margin-top:22px">
+         <div class="eyebrow" style="margin-bottom:10px">Price history — list price by source</div>
+         <div class="chart-wrap" style="height:300px"><canvas data-boxchart="${esc(b.id)}"></canvas></div>
+       </div>` : ""}
+  </section>`;
+}
+
+function renderSealed(t, model){
+  destroyChart();
+  view().innerHTML = `
+    ${trackerHeaderHTML(t, model)}
+    ${model.items.length ? model.items.map(boxPanelHTML).join("")
+      : `<div class="notice">Nothing here yet. Use <b>+ Add products</b> to start tracking.</div>`}`;
+  model.items.forEach(b => {
+    const el = [...document.querySelectorAll("[data-boxchart]")].find(x=>x.dataset.boxchart===b.id);
+    if(el) boxCharts.push(lineChart(el, [
+      {label:"TCGplayer low", series:b.tcgLow, color:"#d93a5b"},
+      {label:"Manapool low",  series:b.mpLow,  color:"#1f9a5c"},
+      {label:"Card Kingdom",  series:b.ck,     color:"#a347c9"},
+    ], b.lowDate, b.allTimeLow));
   });
+  bindAddPanel(t);
 }
 
 /* ══════════════════════════════════════════════════════════════════════
@@ -625,6 +951,7 @@ let buyRun = 0;           // bumps on each lookup so stale results are dropped
 const store = {
   get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
   set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} },
+  remove(k){ try{ localStorage.removeItem(k); }catch(e){} },
 };
 
 // Scryfall asks for ~10 requests/sec max, so every call goes through one gate.
@@ -1053,289 +1380,469 @@ function renderBuy(){
 }
 
 /* ══════════════════════════════════════════════════════════════════════
-   TRACKERS — labeled groups of things to watch (cards or sealed).
-   Driven by trackers.json so new groups are a config edit, not a code change.
-   Each tracker routes into an existing engine: cards -> the grid, sealed -> boxes.
+   EDITING — create trackers, add / remove items, saved to GitHub.
    ══════════════════════════════════════════════════════════════════════ */
-let TRACKERS = null;   // null = not loaded yet; [] = loaded, none configured
+let currentKey = null;        // tracker being viewed
+let afterToken = null;        // where to return once a token is saved
 
-async function loadTrackers(){
-  try{
-    const r = await fetch(TRACKERS_URL);
-    if(r.ok) return await r.json();
-  }catch(e){ console.warn("trackers.json load failed", e); }
-  return [];
+function flash(msg, kind="ok", sel="#trackerMsg"){
+  const el = $(sel) || $("#ntMsg");
+  if(el){ el.textContent = msg; el.className = "form-msg " + kind; }
 }
-
-function trackerByKey(key){ return (TRACKERS||[]).find(t=>t.key===key) || null; }
-
-function trackerTileHTML(t){
-  const typeLabel = t.type==="sealed" ? "Sealed" : "Cards";
-  const typeCls   = t.type==="sealed" ? "t-sealed" : "t-cards";
-  const count = t.count!=null
-    ? `${t.count} ${t.type==="sealed" ? (t.count===1?"box":"boxes") : "cards"}`
-    : "";
-  return `<a class="tracker-tile ${t.type==="sealed"?"sealed":""}" href="#/tracker/${esc(t.key)}">
-    ${t.thumb?`<img class="tracker-thumb" src="${esc(t.thumb)}" alt="${esc(t.label)}" loading="lazy">`:""}
-    <div class="tracker-body">
-      <div class="tracker-head">
-        <span class="badge ${typeCls}">${typeLabel}</span>
-        ${count?`<span class="eyebrow">${count}</span>`:""}
-      </div>
-      <div class="tracker-label">${esc(t.label)}</div>
-      <p class="tracker-sub">${esc(t.subtitle||"")}</p>
-      <div class="tracker-foot">
-        <span class="eyebrow">${esc(t.sources||"")}</span>
-        <span class="arrow">Open →</span>
-      </div>
-    </div>
-  </a>`;
+function explain(e){
+  if(e.status===401) return "GitHub rejected the saved token. Check it in Settings.";
+  if(e.status===403 || e.status===404) return "The saved token isn't allowed to do that on this repo. Check its permissions in Settings.";
+  return e.message || String(e);
 }
-
-function renderTrackers(){
-  destroyChart();
-  if(TRACKERS === null){
-    view().innerHTML = `<div class="section-title"><h2>Trackers</h2></div><div class="loading">Loading trackers…</div>`;
-    return;
-  }
-  const tiles = TRACKERS.map(trackerTileHTML).join("");
-  view().innerHTML = `
-    <div class="grid-controls">
-      <div><div class="eyebrow">Price trackers</div><h2 class="display" style="font-size:1.7rem;margin-top:2px">Your trackers</h2></div>
-    </div>
-    <p class="blurb">Labeled groups of cards and sealed products, each charted daily.
-      Add a new group by editing <code>trackers.json</code>.</p>
-    ${TRACKERS.length
-      ? `<div class="trackers-grid">${tiles}</div>`
-      : `<div class="notice">No trackers configured yet. Add one to <code>trackers.json</code>.</div>`}`;
+// Editing needs a token; without one, send the owner to Settings and come back after.
+function requireToken(){
+  if(ghToken()) return true;
+  afterToken = location.hash;
+  location.hash = "#/settings";
+  return false;
 }
-
-// Dispatch #/tracker/:key to the right engine. Cards reuse the HOC grid,
-// sealed reuses the box panels. (Multi-set card trackers come when a non-HOC
-// group is added and the daily pipeline is generalized.)
-function renderTracker(key){
-  const t = trackerByKey(key);
-  if(!t){ renderTrackers(); return; }
-  if(t.type === "sealed"){ renderSealed(t); return; }
-  renderGrid(t);
+function slugKey(label){
+  const base = label.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40) || "tracker";
+  let key = base, n = 2;
+  while(trackerByKey(key)) key = `${base}-${n++}`;
+  return key;
 }
+function refreshTracker(key){ delete MODELS[key]; modelReady.delete(key); return route(true); }
 
-/* ══════════════════════════════════════════════════════════════════════
-   SEALED — booster-box tracker (TCGplayer + Manapool + Card Kingdom)
-   Independent of the HOC card history: its own config (boxes.json) + CSV.
-   ══════════════════════════════════════════════════════════════════════ */
-let BOXMODEL = null;   // null = not loaded yet; [] = loaded, nothing to show
-let BOXMAXDATE = "";
-
-async function loadBoxes(){
-  let boxes = [];
-  try{ const r = await fetch(BOXES_URL); if(r.ok) boxes = await r.json(); }
-  catch(e){ console.warn("boxes.json load failed", e); }
-  let histText = "";
-  try{ const r = await fetch(BOX_HIST_URL); if(r.ok) histText = await r.text(); }
-  catch(e){ console.warn("box history load failed", e); }
-  const rows = histText ? Papa.parse(histText, {header:true, skipEmptyLines:true}).data : [];
-  return buildBoxModel(boxes, rows);
-}
-
-function buildBoxModel(boxes, rows){
-  const byKey = groupBy(rows, "box_key");
-  let maxDate = "";
-  const model = boxes.map(box => {
-    const hist = (byKey[box.key]||[]).slice().sort((a,b)=>a.date<b.date?-1:1);
-    hist.forEach(r=>{ if(r.date>maxDate) maxDate=r.date; });
-    const series = (field)=> hist.map(r=>({date:r.date, v:num(r[field])}));
-    const tcgLow=series("tcg_low"), tcgMarket=series("tcg_market");
-    const mpLow=series("manapool_low"), mpMarket=series("manapool_market"), ck=series("cardkingdom");
-
-    const cur = {
-      tcg_low:latest(tcgLow), tcg_market:latest(tcgMarket),
-      mp_low:latest(mpLow),  mp_market:latest(mpMarket), ck:latest(ck),
-      mp_qty: hist.length ? num(hist[hist.length-1].manapool_qty) : null
-    };
-    const buyKeys = ["tcg_low","mp_low","ck"];              // cheapest place to BUY a box now
-    const present = buyKeys.filter(k => cur[k]!=null);
-    const buyNow = present.length ? Math.min(...present.map(k=>cur[k])) : null;
-    const cheapest = present.length ? present.reduce((a,b)=>cur[a]<=cur[b]?a:b) : null;
-
-    const dates = [...new Set([...tcgLow,...mpLow,...ck].map(p=>p.date))].sort();
-    const valAt = (s,d)=>{ const h=s.find(p=>p.date===d); return h?h.v:null; };
-    const bestSeries = dates.map(d=>{
-      const vals=[valAt(tcgLow,d),valAt(mpLow,d),valAt(ck,d)].filter(v=>v!=null);
-      return {date:d, v: vals.length?Math.min(...vals):null};
-    }).filter(p=>p.v!=null);
-    let allTimeLow=null, lowDate=null;
-    for(const p of bestSeries) if(allTimeLow==null || p.v<allTimeLow){ allTimeLow=p.v; lowDate=p.date; }
-    const distPct = (buyNow!=null && allTimeLow!=null && allTimeLow>0) ? (buyNow-allTimeLow)/allTimeLow*100 : null;
-    const isNewLow = (buyNow!=null && allTimeLow!=null && buyNow <= allTimeLow + 1e-9);
-
-    return { ...box, img:box.image_url, tcgLow,tcgMarket,mpLow,mpMarket,ck, cur,
-      buyNow, cheapest, bestSeries, allTimeLow, lowDate, distPct, isNewLow,
-      links:{ tcg:box.tcgplayer_url, mp:box.manapool_url, ck:box.cardkingdom_url } };
+/* ---- New tracker (Overview + Trackers pages) ---- */
+function bindNewTrackerForm(){
+  const form = $("#newTrackerForm");
+  if(!form) return;
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const label = $("#ntName").value.trim();
+    const type = form.elements.ntType.value;
+    if(!label){ flash("Give the tracker a name first.", "err", "#ntMsg"); $("#ntName").focus(); return; }
+    if(!requireToken()) return;
+    const key = slugKey(label);
+    flash("Creating…", "ok", "#ntMsg");
+    try{
+      await saveTrackers(list => {
+        if(!list.some(t=>t.key===key)) list.push({key, type, label, subtitle:"", items:[]});
+      }, `Add tracker: ${label}`);
+      addOpen = true; manageMode = false; currentKey = key; resetAddState();
+      location.hash = trackerHref(key);
+    }catch(err){ flash(explain(err), "err", "#ntMsg"); }
   });
-  BOXMAXDATE = maxDate;
-  return model;
 }
 
-const BOX_SRC_LABEL = {tcg_low:"TCGplayer", mp_low:"Manapool", ck:"Card Kingdom"};
+/* ---- Add cards ---- */
+let addCards = {text:"", foil:false, rows:[], busy:false};
+let addSealed = {query:"", sets:null, set:null, products:null, busy:false, msg:""};
+let ckSealedPromise = null;
+function resetAddState(){
+  addCards = {text:"", foil:false, rows:[], busy:false};
+  addSealed = {query:"", sets:null, set:null, products:null, busy:false, msg:""};
+}
+const cardItemId = (set, cn, foil) => `${set}-${cn}-${foil?"f":"n"}`.toLowerCase().replace(/[^a-z0-9-]+/g,"_");
 
-function boxPanelHTML(b){
-  const cell = (key, label, link) => {
-    const cls = {tcg_low:"src-tcg",tcg_market:"src-tcg",mp_low:"src-mp",mp_market:"src-mp",ck:"src-ck"}[key];
-    const v = money(b.cur[key]);
-    const inner = (b.cheapest===key)
-      ? `<span class="v mono"><span class="cheapest">${v}</span></span>`
-      : `<span class="v mono ${cls}">${v}</span>`;
-    return link
-      ? `<a class="boxprice" href="${esc(link)}" target="_blank" rel="noopener"><span class="eyebrow">${label}</span>${inner}</a>`
-      : `<div class="boxprice"><span class="eyebrow">${label}</span>${inner}</div>`;
-  };
-  const hist = b.bestSeries.length >= 2;
-  const low = b.buyNow==null ? "" : `<div class="lowline" style="margin:18px 0 0">` + (
-    !hist
-      ? `Cheapest now <b>${money(b.buyNow)}</b>${b.cheapest?` at ${BOX_SRC_LABEL[b.cheapest]}`:""} — a price history builds as the tracker runs daily.`
-      : `Cheapest now <b>${money(b.buyNow)}</b>${b.cheapest?` at ${BOX_SRC_LABEL[b.cheapest]}`:""} · all-time low <b>${money(b.allTimeLow)}</b> (${esc(b.lowDate)}) · ` +
-        (b.isNewLow ? `<span style="color:var(--accent)">at its lowest right now</span>` : `<b>+${(b.distPct??0).toFixed(0)}%</b> above`)
-  ) + `</div>`;
-
-  const chart = hist
-    ? `<div class="chart-panel" style="margin-top:22px">
-         <div class="eyebrow" style="margin-bottom:10px">Price history — list price by source</div>
-         <div class="chart-wrap" style="height:300px"><canvas id="boxchart-${esc(b.key)}"></canvas></div>
-       </div>`
-    : "";
-
-  return `<section class="boxpanel">
-    <div class="boxpanel-top">
-      <img class="box-art" src="${esc(b.img)}" alt="${esc(b.name)}" loading="lazy">
-      <div class="boxpanel-info">
-        <div class="eyebrow">${esc(b.set_name||b.set_code||"Sealed")} · Collector Booster</div>
-        <h2 class="display" style="font-size:1.5rem;margin:3px 0 16px">${esc(b.name)}</h2>
-        <div class="boxprices">
-          ${cell("tcg_low","TCG low",b.links.tcg)}
-          ${cell("tcg_market","TCG market",b.links.tcg)}
-          ${cell("mp_low","Manapool low",b.links.mp)}
-          ${cell("mp_market","Manapool market",b.links.mp)}
-          ${cell("ck","Card Kingdom",b.links.ck)}
-          ${b.cur.mp_qty!=null?`<div class="boxprice"><span class="eyebrow">MP stock</span><span class="v mono">${b.cur.mp_qty}</span></div>`:""}
-        </div>
-        ${low}
-      </div>
+function addCardsHTML(){
+  return `<section class="panel">
+    <div class="eyebrow" style="margin-bottom:10px">Add cards · one per line, set code and number optional</div>
+    <textarea id="acText" spellcheck="false" placeholder="Sol Ring&#10;Rhystic Study (PCY) 45&#10;Smothering Tithe *F*">${esc(addCards.text)}</textarea>
+    <div class="buy-controls">
+      <label class="chk"><input type="checkbox" id="acFoil"${addCards.foil?" checked":""}> Track the foil versions</label>
+      <button class="pill-btn" id="acFind">Find cards</button>
     </div>
-    ${chart}
+    <div id="acOut"></div>
   </section>`;
 }
 
-function renderSealed(tracker){
-  destroyChart();
-  const back = `<a class="back-link" href="#/trackers">← All trackers</a>`;
-  const title = esc((tracker&&tracker.label)||"Sealed boxes");
-  if(BOXMODEL === null){
-    view().innerHTML = `${back}<div class="section-title"><h2>${title}</h2></div><div class="loading">Loading box prices…</div>`;
-    return;
-  }
-  if(!BOXMODEL.length){
-    view().innerHTML = `${back}<div class="section-title"><h2>${title}</h2></div>
-      <div class="notice">No boxes are configured yet. Add one to <code>boxes.json</code>.</div>`;
-    return;
-  }
-  const hasData = BOXMODEL.some(b => b.cur.tcg_low!=null || b.cur.mp_low!=null || b.cur.ck!=null);
-  view().innerHTML = `
-    ${back}
-    <div class="updated" style="margin-bottom:22px">${hasData?`Boxes updated ${esc(BOXMAXDATE||"—")}`:"Awaiting first tracker run"}</div>
-    <div class="section-title"><h2>${title}</h2><span class="eyebrow">TCGplayer · Manapool · Card Kingdom</span></div>
-    ${hasData
-      ? BOXMODEL.map(boxPanelHTML).join("")
-      : `<div class="notice">Boxes are configured, but no prices have been logged yet. The daily tracker will fill this in on its next run — or trigger it now from the repo's <b>Actions</b> tab.</div>`}`;
-  BOXMODEL.forEach(b => { if(b.bestSeries.length>=2) drawBoxChart(b); });
+function renderAddCards(t){
+  const out = $("#acOut");
+  if(!out) return;
+  const have = new Set((t.items||[]).map(i=>i.id));
+  const seen = new Set();
+  let ready = 0;
+  const rows = addCards.rows.map((r,i) => {
+    if(r.status==="pending") return `<div class="pick-row"><span class="pick-thumb"></span><div class="pick-name">${esc(r.name)}</div><span class="muted">Looking up…</span></div>`;
+    if(r.status!=="ok") return `<div class="pick-row"><span class="pick-thumb"></span><div class="pick-name">${esc(r.name)}</div>
+      <span class="err-text">${esc(r.status)}</span><button class="rm-btn static" data-act="ac-drop" data-i="${i}">✕</button></div>`;
+    const p = r.prints[r.sel];
+    const id = cardItemId(p.set, p.cn, r.foil);
+    const dup = have.has(id) || seen.has(id);
+    seen.add(id);
+    r.dup = dup;
+    if(!dup) ready++;
+    return `<div class="pick-row">
+      <img class="pick-thumb" src="${esc(p.img)}" alt="" loading="lazy">
+      <div class="pick-name">${esc(r.name)}${r.foil?` <span class="badge low">Foil</span>`:""}
+        ${dup?`<div class="print err-text">already in this tracker</div>`:""}</div>
+      <select class="sortsel pick-sel" data-i="${i}" aria-label="Printing">${r.prints.map((q,j)=>
+        `<option value="${j}"${j===r.sel?" selected":""}>${esc(q.set.toUpperCase())} #${esc(q.cn)} · ${esc(q.setName)} · ${q.price!=null?money(q.price):"no price"}</option>`).join("")}</select>
+      <button class="rm-btn static" data-act="ac-drop" data-i="${i}" title="Don't add">✕</button>
+    </div>`;
+  }).join("");
+  const done = addCards.rows.length && !addCards.rows.some(r=>r.status==="pending");
+  out.innerHTML = rows ? `<div class="pick-list">${rows}</div>
+    ${done ? `<div class="buy-controls"><span class="muted">Pick the printing to track for each card.</span>
+      <button class="pill-btn" id="acSave"${ready?"":" disabled"}>Add ${plural(ready,"card","cards")}</button></div>` : ""}` : "";
 }
 
-function drawBoxChart(b){
-  const el = document.getElementById("boxchart-"+b.key);
-  if(!el) return;
-  const labels = [...new Set([...b.tcgLow,...b.mpLow,...b.ck].map(p=>p.date))].sort();
-  const align = (s)=> labels.map(d=>{ const h=s.find(p=>p.date===d); return h?h.v:null; });
-  const lowMarker = labels.map(()=>null);
-  if(b.lowDate){ const i=labels.indexOf(b.lowDate); if(i>=0) lowMarker[i]=b.allTimeLow; }
-  const mk = (label,data,color)=>({ label, data, borderColor:color, backgroundColor:color,
-    borderWidth:2, pointRadius:2.5, pointHoverRadius:5, tension:.25, spanGaps:true });
-  boxCharts.push(new Chart(el, {
-    type:"line",
-    data:{ labels, datasets:[
-      mk("TCGplayer low", align(b.tcgLow), "#d93a5b"),
-      mk("Manapool low",  align(b.mpLow),  "#1f9a5c"),
-      mk("Card Kingdom",  align(b.ck),     "#a347c9"),
-      { label:"All-time low", data:lowMarker, borderColor:"#5b4bff", backgroundColor:"#5b4bff",
-        pointRadius:7, pointHoverRadius:8, showLine:false }
-    ]},
-    options:{
-      responsive:true, maintainAspectRatio:false, interaction:{mode:"index",intersect:false},
-      plugins:{
-        legend:{ labels:{ color:"#6b6b7d", font:{family:"'Geist Mono'",size:11}, usePointStyle:true, boxWidth:8 } },
-        tooltip:{ callbacks:{ label:(ctx)=> ctx.parsed.y==null?null:` ${ctx.dataset.label}: $${ctx.parsed.y.toFixed(2)}` } }
-      },
-      scales:{
-        x:{ grid:{color:"rgba(20,20,40,0.06)"}, ticks:{color:"#6b6b7d", font:{family:"'Geist Mono'",size:10}, maxRotation:0, autoSkipPadding:16} },
-        y:{ grid:{color:"rgba(20,20,40,0.06)"}, ticks:{color:"#6b6b7d", font:{family:"'Geist Mono'",size:10}, callback:v=>"$"+v} }
+async function findCardsToAdd(t){
+  const foilAll = $("#acFoil").checked;
+  addCards.text = $("#acText").value; addCards.foil = foilAll;
+  const items = parseList(addCards.text);
+  const run = addCards.run = (addCards.run||0) + 1;
+  addCards.rows = items.map(it => ({name:it.name, foil:it.foil||foilAll, status:"pending", prints:[], sel:0}));
+  renderAddCards(t);
+  for(let i=0; i<items.length; i++){
+    const row = addCards.rows[i];
+    try{
+      const found = await findPrintings(items[i], false);
+      if(run !== addCards.run) return;
+      const prints = found.prints.filter(c=>hasFinish(c,row.foil))
+        .sort((a,b)=>(scryPrice(a,row.foil)??1e9)-(scryPrice(b,row.foil)??1e9));
+      if(!found.prints.length) row.status = "Not found on Scryfall";
+      else if(!prints.length) row.status = row.foil ? "No foil printing" : "Only exists in foil";
+      else{
+        row.name = (found.exact || found.prints[0]).name;
+        row.prints = prints.map(c=>({set:c.set, cn:c.collector_number, setName:c.set_name, img:cardImg(c),
+          price:scryPrice(c,row.foil), name:c.name, tcgplayer_id:c.tcgplayer_id || c.tcgplayer_etched_id || null, sid:c.id}));
+        const ex = found.exact ? row.prints.findIndex(p=>p.sid===found.exact.id) : -1;
+        row.sel = ex>=0 ? ex : 0;
+        row.status = "ok";
       }
+    }catch(e){ if(run !== addCards.run) return; row.status = "Lookup failed — " + e.message; }
+    renderAddCards(t);
+  }
+}
+
+async function saveCardsToTracker(t){
+  if(!requireToken()) return;
+  const picks = addCards.rows.filter(r=>r.status==="ok" && !r.dup).map(r=>({p:r.prints[r.sel], foil:r.foil}));
+  if(!picks.length) return;
+  const btn = $("#acSave"); if(btn){ btn.disabled = true; btn.textContent = "Saving…"; }
+  try{
+    // the daily job prices TCGplayer + Manapool by set, so note each card's TCGplayer set id now
+    const items = await Promise.all(picks.map(async ({p, foil}) => {
+      const prod = p.tcgplayer_id ? await getJSON(`${TT_OPEN}/products/${p.tcgplayer_id}`) : null;
+      const item = {id:cardItemId(p.set,p.cn,foil), name:p.name, set:p.set, cn:p.cn, finish:foil?"foil":"nonfoil", tcgplayer_id:p.tcgplayer_id};
+      if(prod?.product?.group_id) item.tcg_set_id = prod.product.group_id;
+      return item;
+    }));
+    await saveTrackers(list => {
+      const tr = list.find(x=>x.key===t.key);
+      if(!tr) throw new Error("That tracker no longer exists.");
+      tr.items = tr.items || [];
+      for(const it of items) if(!tr.items.some(x=>x.id===it.id)) tr.items.push(it);
+    }, `Add ${plural(items.length,"card","cards")} to ${t.label}`);
+    addOpen = false; addCards = {text:"", foil:false, rows:[], busy:false};
+    await refreshTracker(t.key);
+    flash(`Added ${plural(items.length,"card","cards")}.`);
+  }catch(e){
+    if(btn){ btn.disabled = false; btn.textContent = "Try again"; }
+    flash(explain(e), "err");
+  }
+}
+
+/* ---- Add sealed products: find the set, then pick from its sealed products ---- */
+function addSealedHTML(){
+  return `<section class="panel">
+    <div class="eyebrow" style="margin-bottom:10px">Add sealed products · search for the set first</div>
+    <form class="qa-form" id="asForm">
+      <input class="text-in" id="asQuery" placeholder="Set name, e.g. Bloomburrow" autocomplete="off" value="${esc(addSealed.query)}">
+      <button class="pill-btn" type="submit">Search sets</button>
+    </form>
+    <div id="asOut"></div>
+  </section>`;
+}
+
+const nameTokens = (name, setName) => name.toLowerCase().replace(setName.toLowerCase(), " ")
+  .replace(/display/g,"box").split(/[^a-z0-9]+/).filter(Boolean).sort().join(" ");
+
+function renderAddSealed(t){
+  const out = $("#asOut");
+  if(!out) return;
+  const s = addSealed;
+  let html = s.msg ? `<p class="muted" style="margin-top:12px">${esc(s.msg)}</p>` : "";
+  if(s.sets) html += `<div class="set-chips">${s.sets.map(x=>
+    `<button class="ghost-btn${s.set&&s.set.id===x.id?" on":""}" data-act="as-set" data-id="${x.id}">${esc(x.name)} <span class="muted">${esc(x.abbreviation||"")}</span></button>`).join("")}</div>`;
+  if(s.products){
+    const have = new Set((t.items||[]).map(i=>String(i.tcgplayer_product_id)));
+    html += `<div class="pick-list">${s.products.map((p,i) => `<div class="pick-row">
+        <img class="pick-thumb box" src="${esc(p.image_url||"")}" alt="" loading="lazy">
+        <div class="pick-name">${esc(p.name)}<div class="print">TCGplayer low ${money(p.low)}</div></div>
+        <select class="sortsel pick-sel" data-ck="${i}" aria-label="Card Kingdom listing">
+          <option value="">Not on Card Kingdom</option>
+          ${p.ckOptions.map(o=>`<option value="${esc(o.url)}"${o.url===p.ck?" selected":""}>CK: ${esc(o.name)}</option>`).join("")}
+        </select>
+        ${have.has(String(p.id)) ? `<span class="badge low">Tracking</span>`
+          : `<button class="ghost-btn" data-act="as-add" data-i="${i}">Add</button>`}
+      </div>`).join("")}</div>`;
+  }
+  out.innerHTML = html;
+}
+
+async function searchSealedSets(t){
+  const q = $("#asQuery").value.trim();
+  if(!q) return;
+  Object.assign(addSealed, {query:q, sets:null, set:null, products:null, msg:"Searching…"});
+  renderAddSealed(t);
+  const res = await getJSON(`${TT_OPEN}/1/search?q=${encodeURIComponent(q)}`);
+  const sets = ((res && res.sets) || []).sort((a,b)=>(b.published_on||"").localeCompare(a.published_on||"")).slice(0,24);
+  Object.assign(addSealed, {sets, msg: sets.length ? "Pick a set to see its sealed products." : "No sets matched that name."});
+  renderAddSealed(t);
+}
+
+async function pickSealedSet(t, id){
+  const set = (addSealed.sets||[]).find(x=>x.id===id);
+  if(!set) return;
+  Object.assign(addSealed, {set, products:null, msg:`Loading ${set.name}…`});
+  renderAddSealed(t);
+  if(!ckSealedPromise) ckSealedPromise = getJSON(CK_SEALED_URL);
+  const [sealed, pricing, ck] = await Promise.all([
+    getJSON(`${TT_OPEN}/1/sets/${id}/sealed`), getJSON(`${TT_OPEN}/1/sets/${id}/pricing`), ckSealedPromise]);
+  if(addSealed.set !== set) return;
+  const setName = (sealed && sealed.set_name) || set.name;
+  const ckBase = (ck && ck.meta && ck.meta.base_url) || "https://www.cardkingdom.com/";
+  const lname = setName.toLowerCase();
+  const ckOptions = ((ck && ck.data) || [])
+    .filter(x => (x.edition||"").toLowerCase()===lname || (x.name||"").toLowerCase().includes(lname))
+    .map(x => ({name:x.name, url:ckBase + x.url}));
+  const products = ((sealed && sealed.products) || []).map(p => {
+    const low = num(pricing?.prices?.[String(p.id)]?.tcg?.Normal?.low);
+    const want = nameTokens(p.clean_name || p.name, setName);
+    const match = ckOptions.find(o => nameTokens(o.name, setName)===want);   // only an exact word match is preselected
+    return {id:p.id, name:p.clean_name || p.name, image_url:p.image_url, manapool_url:p.manapool_url || null,
+            low, ckOptions, ck: match ? match.url : "", set_code:sealed.set_abbr, set_name:setName, tcg_set_id:id};
+  }).sort((a,b)=>(b.low??-1)-(a.low??-1));
+  Object.assign(addSealed, {products, msg: products.length ? "" : "That set has no sealed products listed."});
+  renderAddSealed(t);
+}
+
+async function saveSealedToTracker(t, i){
+  if(!requireToken()) return;
+  const p = addSealed.products[i];
+  const item = {id:`tcg-${p.id}`, name:p.name, set_code:p.set_code, set_name:p.set_name, tcg_set_id:p.tcg_set_id,
+    tcgplayer_product_id:p.id, tcgplayer_url:`https://www.tcgplayer.com/product/${p.id}`,
+    manapool_url:p.manapool_url, cardkingdom_url:p.ck || null,
+    image_url:(p.image_url||"").replace("_200w","_1000w")};
+  try{
+    await saveTrackers(list => {
+      const tr = list.find(x=>x.key===t.key);
+      if(!tr) throw new Error("That tracker no longer exists.");
+      tr.items = tr.items || [];
+      if(!tr.items.some(x=>String(x.tcgplayer_product_id)===String(p.id))) tr.items.push(item);
+    }, `Add ${p.name} to ${t.label}`);
+    await refreshTracker(t.key);      // the panel stays open so more can be added
+    flash(`Added ${p.name}.`);
+  }catch(e){ flash(explain(e), "err"); }
+}
+
+// Wire up whichever add panel is showing. Called after each tracker render.
+function bindAddPanel(t){
+  const panel = $("#addPanel");
+  if(!panel || !addOpen) return;
+  if(t.type==="sealed"){
+    $("#asForm").addEventListener("submit", e => { e.preventDefault(); searchSealedSets(t); });
+    panel.addEventListener("change", e => {
+      const sel = e.target.closest("[data-ck]");
+      if(sel) addSealed.products[+sel.dataset.ck].ck = sel.value;
+    });
+    panel.addEventListener("click", e => {
+      const b = e.target.closest("[data-act]"); if(!b) return;
+      if(b.dataset.act==="as-set") pickSealedSet(t, +b.dataset.id);
+      if(b.dataset.act==="as-add"){ b.disabled = true; b.textContent = "Adding…"; saveSealedToTracker(t, +b.dataset.i); }
+    });
+    renderAddSealed(t);
+  }else{
+    $("#acFind").addEventListener("click", () => findCardsToAdd(t));
+    $("#acText").addEventListener("input", e => { addCards.text = e.target.value; });
+    panel.addEventListener("change", e => {
+      const sel = e.target.closest(".pick-sel[data-i]");
+      if(sel){ addCards.rows[+sel.dataset.i].sel = +sel.value; renderAddCards(t); }
+    });
+    panel.addEventListener("click", e => {
+      if(e.target.id==="acSave"){ saveCardsToTracker(t); return; }
+      const b = e.target.closest('[data-act="ac-drop"]');
+      if(b){ addCards.rows.splice(+b.dataset.i, 1); renderAddCards(t); }
+    });
+    renderAddCards(t);
+  }
+}
+
+/* ---- Remove / delete / fetch now ---- */
+async function removeItem(t, id){
+  const it = (t.items||[]).find(x=>x.id===id);
+  if(!it || !requireToken()) return;
+  if(!confirm(`Stop tracking ${it.name}?`)) return;
+  try{
+    await saveTrackers(list => {
+      const tr = list.find(x=>x.key===t.key);
+      if(tr) tr.items = (tr.items||[]).filter(x=>x.id!==id);
+    }, `Remove ${it.name} from ${t.label}`);
+    await refreshTracker(t.key);
+    flash(`Removed ${it.name}.`);
+  }catch(e){ flash(explain(e), "err"); }
+}
+
+async function deleteTracker(t){
+  if(!requireToken()) return;
+  if(!confirm(`Delete the tracker "${t.label}" and its price history? This can't be undone from the site.`)) return;
+  try{
+    await saveTrackers(list => { const i = list.findIndex(x=>x.key===t.key); if(i>=0) list.splice(i,1); }, `Delete tracker: ${t.label}`);
+    try{   // its history file goes too, if it has one yet
+      const f = await gh(`/contents/history/${t.key}.csv?ref=${BRANCH}`);
+      await gh(`/contents/history/${t.key}.csv`, {method:"DELETE", body:JSON.stringify({message:`Delete history for ${t.label}`, sha:f.sha, branch:BRANCH})});
+    }catch(e){ if(e.status!==404) console.warn("history file not deleted", e); }
+    delete MODELS[t.key];
+    location.hash = "#/trackers";
+  }catch(e){ flash(explain(e), "err"); }
+}
+
+async function runTrackerNow(btn){
+  if(!requireToken()) return;
+  btn.disabled = true;
+  try{
+    await gh(`/actions/workflows/${WORKFLOW}/dispatches`, {method:"POST", body:JSON.stringify({ref:BRANCH})});
+    flash("Started. Prices usually land in about a minute — reload the page then.");
+  }catch(e){
+    btn.disabled = false;
+    flash(e.status===403 || e.status===404
+      ? "The saved token can't start the daily job (it needs the Actions permission). Prices will arrive with the next daily run."
+      : explain(e), "err");
+  }
+}
+
+// One click handler for the whole view: tile navigation and the tracker buttons.
+function onViewClick(e){
+  const btn = e.target.closest("[data-act]");
+  const t = currentKey && trackerByKey(currentKey);
+  if(btn){
+    const act = btn.dataset.act;
+    if(act==="scroll-quick"){ e.preventDefault(); $("#quickAdd").scrollIntoView({behavior:"smooth", block:"center"}); $("#ntName").focus({preventScroll:true}); }
+    else if(!t) return;
+    else if(act==="toggle-manage"){ manageMode = !manageMode; route(true); }
+    else if(act==="toggle-add"){ addOpen = !addOpen; route(true); }
+    else if(act==="remove-item"){ e.stopPropagation(); removeItem(t, btn.dataset.id); }
+    else if(act==="delete-tracker") deleteTracker(t);
+    else if(act==="run-now") runTrackerNow(btn);
+    return;
+  }
+  const tile = e.target.closest("[data-href]");
+  if(tile && !e.target.closest("a,button,select")) location.hash = tile.dataset.href;
+}
+
+/* ---- Settings: the GitHub token ---- */
+function renderSettings(note){
+  destroyChart();
+  const has = !!ghToken();
+  view().innerHTML = `
+    <div class="section-title"><h2>Settings</h2></div>
+    <section class="panel" style="max-width:760px">
+      <div class="eyebrow" style="margin-bottom:8px">GitHub connection</div>
+      <p class="tracker-sub">Magic Gate is a static page, so adding or removing trackers is saved by committing to your GitHub repo.
+        That needs an access token, pasted here once. It is stored only in this browser and sent only to GitHub.</p>
+      <ol class="steps">
+        <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → new fine-grained token</a>.</li>
+        <li>Repository access: <b>Only select repositories</b> → <code>${esc(REPO)}</code>.</li>
+        <li>Permissions: <b>Contents → Read and write</b>. Optional: <b>Actions → Read and write</b>, for the "Fetch prices now" button.</li>
+        <li>Generate the token, copy it, and paste it below.</li>
+      </ol>
+      <form class="qa-form" id="tokForm">
+        <input class="text-in" id="tokIn" type="password" placeholder="${has?"A token is saved — paste a new one to replace it":"github_pat_…"}" autocomplete="off">
+        <button class="pill-btn" type="submit">Save token</button>
+        ${has?`<button class="ghost-btn" type="button" id="tokForget">Forget token</button>`:""}
+      </form>
+      <div class="form-msg ${note?note.kind:""}" id="tokMsg">${note?esc(note.msg):(has?"A token is saved in this browser.":"Not connected. You can still browse everything.")}</div>
+    </section>`;
+  $("#tokForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const tok = $("#tokIn").value.trim();
+    if(!tok) return;
+    store.set(TOKEN_KEY, tok);
+    const msg = $("#tokMsg"); msg.className = "form-msg ok"; msg.textContent = "Checking with GitHub…";
+    try{
+      const repo = await gh("");
+      if(repo.permissions && repo.permissions.push===false) throw Object.assign(new Error("That token can read the repo but not write to it. Give it Contents: Read and write."), {keep:true});
+      Object.keys(MODELS).forEach(k=>delete MODELS[k]); modelReady.clear();
+      TRACKERS = await loadTrackers();
+      const back = afterToken; afterToken = null;
+      if(back){ location.hash = back; return; }
+      renderSettings({kind:"ok", msg:"Connected. You can now add and remove trackers."});
+    }catch(err){
+      if(!err.keep) store.remove(TOKEN_KEY);
+      renderSettings({kind:"err", msg: err.status===401 ? "GitHub didn't accept that token. Check you copied all of it."
+        : err.status===404 ? "That token can't see this repo. Check its repository access." : err.message});
     }
-  }));
+  });
+  const forget = $("#tokForget");
+  if(forget) forget.addEventListener("click", () => { store.remove(TOKEN_KEY); renderSettings({kind:"ok", msg:"Token forgotten on this browser."}); });
 }
 
 /* ══════════════════════════════════════════════════════════════════════
    ROUTER
+     #/overview                    every tracker, showcased
+     #/trackers                    tracker index
+     #/tracker/<key>               one tracker (card grid or sealed panels)
+     #/tracker/<key>/<item id>     one card
+     #/buy · #/settings
    ══════════════════════════════════════════════════════════════════════ */
+let routeSeq = 0;
+const modelReady = new Set();
+
 function setActive(route){
   document.querySelectorAll(".nav-links a").forEach(a=>
     a.classList.toggle("active", a.dataset.route===route));
 }
-function route(){
-  const hash = location.hash.replace(/^#\/?/,"");
-  const [seg, id] = hash.split("/");
-  // These views don't need the HOC history, so they work even if that failed to load.
-  if(seg==="buy"){ setActive("buy"); renderBuy(); window.scrollTo(0,0); return; }
-  if(seg==="trackers"){ setActive("trackers"); renderTrackers(); window.scrollTo(0,0); return; }
-  // #/sealed is the legacy alias for the sealed-boxes tracker.
-  if(seg==="sealed"){ setActive("trackers"); renderSealed(trackerByKey("sealed-boxes")); window.scrollTo(0,0); return; }
+
+async function route(keepScroll){
+  const seq = ++routeSeq;
+  const [seg, a, b] = location.hash.replace(/^#\/?/,"").split("/")
+    .map(p => { try{ return decodeURIComponent(p); }catch(e){ return p; } });
+  if(keepScroll !== true) window.scrollTo(0,0);
+
+  // These don't need tracker data.
+  if(seg==="buy"){ setActive("buy"); renderBuy(); return; }
+  if(seg==="settings"){ setActive(""); renderSettings(); return; }
+
+  if(TRACKERS === null){ view().innerHTML = `<div class="loading">Loading trackers…</div>`; return; }
+
+  // Old links from before trackers were generalized.
+  if(seg==="cards" || seg==="sealed" || seg==="card"){
+    const first = (type) => TRACKERS.find(t=>t.type===type);
+    const t = seg==="sealed" ? first("sealed") : (trackerByKey("hoc-foils") || first("cards"));
+    location.replace(t ? trackerHref(t.key, seg==="card" && a ? `hoc-${a}-f` : null) : "#/trackers");
+    return;
+  }
+
+  if(seg==="trackers"){ setActive("trackers"); currentKey = null; renderTrackers(); return; }
+
   if(seg==="tracker"){
     setActive("trackers");
-    const t = trackerByKey(id);
-    if(t && t.type==="sealed"){ renderSealed(t); window.scrollTo(0,0); return; }
-    if(!MODEL){ view().innerHTML = `<div class="loading">Loading prices…</div>`; return; }
-    renderTracker(id); window.scrollTo(0,0); return;
+    const t = trackerByKey(a);
+    if(!t){ currentKey = null; renderTrackers(); return; }
+    if(currentKey !== a){ currentKey = a; manageMode = false; addOpen = false; resetAddState(); }
+    if(!modelReady.has(a)) view().innerHTML = `<div class="loading">Loading prices…</div>`;
+    const model = await trackerModel(t);
+    modelReady.add(a);
+    if(seq !== routeSeq) return;
+    if(t.type==="sealed") renderSealed(t, model);
+    else if(b) renderDetail(t, model, b);
+    else renderGrid(t, model);
+    return;
   }
-  if(!MODEL) return;
-  // #/cards is the legacy alias for the HOC foils tracker.
-  if(seg==="cards"){ setActive("trackers"); renderGrid(trackerByKey("hoc-foils")); }
-  else if(seg==="card"){ setActive("card"); id ? renderDetail(id) : renderCardPicker(); }
-  else { setActive("overview"); renderOverview(); }
-  window.scrollTo(0,0);
+
+  setActive("overview"); currentKey = null;
+  renderOverview(seq);
 }
-window.addEventListener("hashchange", route);
+window.addEventListener("hashchange", () => route());
 
 /* ══════════════════════════════════════════════════════════════════════
    BOOT
    ══════════════════════════════════════════════════════════════════════ */
 (async function(){
-  const sealedRoute = () => { const h=location.hash; return h.startsWith("#/sealed")||h==="#/tracker/sealed-boxes"; };
-  const trackerRoute = () => { const h=location.hash; return h.startsWith("#/trackers")||h.startsWith("#/tracker")||h.startsWith("#/sealed")||h.startsWith("#/cards"); };
-
-  // The tracker registry + box data are independent of the HOC history — load them
-  // on their own so Trackers and Sealed always work, even if that history fails.
-  loadTrackers().then(ts => { TRACKERS = ts; if(trackerRoute()) route(); })
-                .catch(e => { console.warn("trackers load failed", e); TRACKERS = []; });
-  loadBoxes().then(m => { BOXMODEL = m; if(sealedRoute()) route(); })
-             .catch(e => { console.warn("box data failed to load", e); BOXMODEL = []; });
-  try{
-    MODEL = await loadData();
-    if(!location.hash) location.hash = "#/overview";
-    route();
-  }catch(err){
-    if(location.hash.startsWith("#/buy") || trackerRoute()){ route(); return; }
-    view().innerHTML = `<div class="notice err">Couldn't load price data — ${esc(err.message)}.
-      <br>Check that the repo is public and the CSVs exist at raw.githubusercontent.com.</div>`;
-    console.error(err);
-  }
+  $("#view").addEventListener("click", onViewClick);
+  if(!location.hash) history.replaceState(null, "", "#/overview");
+  route();                          // Buy List and Settings can show right away
+  TRACKERS = await loadTrackers();
+  route(true);
 })();
 </script>
 </body>
