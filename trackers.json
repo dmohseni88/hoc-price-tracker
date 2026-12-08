@@ -396,6 +396,18 @@
         "manapool_url": null,
         "cardkingdom_url": "https://www.cardkingdom.com/mtg-sealed/the-lost-caverns-of-ixalan-collector-booster-box",
         "image_url": "https://cdn.tcgtracking.com/product/516614_1000w.jpg"
+      },
+      {
+        "id": "tcg-484912",
+        "name": "Universes Beyond The Lord of the Rings Tales of Middle earth Collector Booster Display",
+        "set_code": "LTR",
+        "set_name": "Universes Beyond: The Lord of the Rings: Tales of Middle-earth",
+        "tcg_set_id": 23019,
+        "tcgplayer_product_id": 484912,
+        "tcgplayer_url": "https://www.tcgplayer.com/product/484912",
+        "manapool_url": null,
+        "cardkingdom_url": null,
+        "image_url": "https://cdn.tcgtracking.com/product/484912_1000w.jpg"
       }
     ]
   },
