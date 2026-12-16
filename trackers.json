@@ -408,6 +408,18 @@
         "manapool_url": null,
         "cardkingdom_url": null,
         "image_url": "https://cdn.tcgtracking.com/product/484912_1000w.jpg"
+      },
+      {
+        "id": "tcg-594681",
+        "name": "Innistrad Remastered Collector Booster Display",
+        "set_code": "INR",
+        "set_name": "Innistrad Remastered",
+        "tcg_set_id": 23848,
+        "tcgplayer_product_id": 594681,
+        "tcgplayer_url": "https://www.tcgplayer.com/product/594681",
+        "manapool_url": null,
+        "cardkingdom_url": "https://www.cardkingdom.com/mtg-sealed/innistrad-remastered-collector-booster-box",
+        "image_url": "https://cdn.tcgtracking.com/product/594681_1000w.jpg"
       }
     ]
   }
